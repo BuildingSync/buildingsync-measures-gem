@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_vav_electric_reheat</name>
   <uid>7f30383b-0314-4914-879d-d6defe064446</uid>
-  <version_id>25e1dfb6-4eff-439e-b68e-b01b33ba2e61</version_id>
-  <version_modified>2026-11-18T16:21:01Z</version_modified>
+  <version_id>d4e4cdbc-b4a4-47fe-a9f4-f5f862e5b791</version_id>
+  <version_modified>2026-12-08T19:18:11Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacVavElectricReheat</class_name>
   <display_name>VAV with Electric Reheat HVAC</display_name>
@@ -120,7 +120,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>974931FF</checksum>
+      <checksum>DCFB9916</checksum>
     </file>
     <file>
       <filename>hvac_vav_electric_reheat_test.rb</filename>

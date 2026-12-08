@@ -37,6 +37,13 @@ class ApplyStandardHvacSizingAndEfficiencyTest < Minitest::Test
     run_measure({}, expected: 'Fail', error: /no HVAC/)
   end
 
+  def test_model_with_only_exhaust_fans_fails
+    @model.getAirLoopHVACs.each(&:remove)
+    @model.getThermalZones.each { |zone| zone.equipment.each(&:remove) }
+    assert(OpenStudio::Model::FanZoneExhaust.new(@model).addToThermalZone(@model.getThermalZoneByName('Zone Two').get))
+    run_measure({}, expected: 'Fail', error: /no HVAC/)
+  end
+
   def test_model_without_standards_building_type_fails
     add_baseboard('Zone Two')
     @model.getBuilding.resetStandardsBuildingType

@@ -65,8 +65,9 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
     end
     doas_loops, affected = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }.partition(&dedicated_outdoor_air)
     doas_handles = doas_loops.flat_map { |air_loop| air_loop.demandComponents.map { |component| component.handle.to_s } }
+    # Zone exhaust fans do not condition the zone, so they do not block create.
     conflicts = zones.select do |zone|
-      zone.equipment.any? { |equipment| !doas_handles.include?(equipment.handle.to_s) } ||
+      zone.equipment.any? { |equipment| !doas_handles.include?(equipment.handle.to_s) && !equipment.to_FanZoneExhaust.is_initialized } ||
         affected.any? { |air_loop| air_loop.thermalZones.include?(zone) }
     end
     unless conflicts.empty?

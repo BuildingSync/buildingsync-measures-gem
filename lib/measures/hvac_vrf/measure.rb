@@ -65,7 +65,8 @@ class HvacVrf < OpenStudio::Measure::ModelMeasure
     end
     doas_loops, affected_loops = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }.partition(&dedicated_outdoor_air)
     doas_handles = doas_loops.flat_map { |air_loop| air_loop.demandComponents.map { |component| component.handle.to_s } }
-    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) } }
+    # Zone exhaust fans do not condition the zone, so they neither block create nor get removed on replace.
+    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) || equipment.to_FanZoneExhaust.is_initialized } }
     vrf_zones = lambda do |vrf|
       vrf.terminals.filter_map { |terminal| terminal.thermalZone.get if terminal.thermalZone.is_initialized }.uniq
     end

@@ -16,7 +16,7 @@ PTAC and heating priority to the heating source. `boiler_fuel` applies only to t
 If a dedicated outdoor-air system already serves the zones, the PTACs do not ventilate.
 
 Only `operation=create` is supported. The zones must be unserved, apart from dedicated outdoor-air
-systems.
+systems and zone exhaust fans (`Fan:ZoneExhaust`), which are kept.
 
 ## BuildingSync mapping
 

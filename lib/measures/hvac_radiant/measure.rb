@@ -69,7 +69,8 @@ class HvacRadiant < OpenStudio::Measure::ModelMeasure
     end
     doas_loops, affected = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }.partition(&dedicated_outdoor_air)
     doas_handles = doas_loops.flat_map { |air_loop| air_loop.demandComponents.map { |component| component.handle.to_s } }
-    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) } }
+    # Zone exhaust fans do not condition the zone, so they neither block create nor get removed on replace.
+    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) || equipment.to_FanZoneExhaust.is_initialized } }
     if operation == 'create'
       conflicts = zones.select { |zone| !zone_equipment.call(zone).empty? || affected.any? { |air_loop| air_loop.thermalZones.include?(zone) } }
       unless conflicts.empty?
