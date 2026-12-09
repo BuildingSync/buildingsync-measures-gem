@@ -119,6 +119,8 @@ class HvacFourPipeFanCoil < OpenStudio::Measure::ModelMeasure
       plants = model.getPlantLoops.reject { |plant_loop| plant_handles.include?(plant_loop.handle.to_s) }
       summary = "Created #{units.size} four-pipe fan-coil units and #{plants.size} plant loops for #{zones.size} zones using #{template}."
       summary = "Removed #{affected.size} air loops and #{removed} zone HVAC objects; #{summary} #{plant_note(model, plant_handles, orphaned_plants)}" if operation == 'replace'
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition(summary)
       true
     rescue LoadError => e

@@ -119,6 +119,8 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
         return false
       end
       plants = model.getPlantLoops.count { |plant_loop| !plant_handles.include?(plant_loop.handle.to_s) }
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition("Created #{source} heating and #{zones.size} cooling-only PTACs with #{plants} plant loops " \
                                     "for #{zones.size} zones using #{template}.")
       true
