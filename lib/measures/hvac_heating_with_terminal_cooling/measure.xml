@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_heating_with_terminal_cooling</name>
   <uid>5d3f2a8e-6b1c-4e47-9a0d-2f7c8b9e1a44</uid>
-  <version_id>3a28ef59-ef38-4d07-9c6b-0bced216fa51</version_id>
-  <version_modified>2026-11-24T22:36:27Z</version_modified>
+  <version_id>de4f4eeb-33ed-4ee5-be35-9846b516e3d6</version_id>
+  <version_modified>2026-12-09T20:00:49Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacHeatingWithTerminalCooling</class_name>
   <display_name>Heating With Terminal Cooling HVAC</display_name>
@@ -122,6 +122,10 @@
           <display_name>Electricity</display_name>
         </choice>
         <choice>
+          <value>FuelOilNo1</value>
+          <display_name>FuelOilNo1</display_name>
+        </choice>
+        <choice>
           <value>FuelOilNo2</value>
           <display_name>FuelOilNo2</display_name>
         </choice>
@@ -160,7 +164,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>50A531E8</checksum>
+      <checksum>2435BE41</checksum>
     </file>
     <file>
       <version>
@@ -171,13 +175,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>E20229AC</checksum>
+      <checksum>FE35C9EF</checksum>
     </file>
     <file>
       <filename>hvac_heating_with_terminal_cooling_test.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>C6035C79</checksum>
+      <checksum>A7588EEC</checksum>
     </file>
     <file>
       <filename>test_model.osm</filename>

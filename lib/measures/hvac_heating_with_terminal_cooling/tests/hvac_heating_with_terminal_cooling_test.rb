@@ -24,7 +24,7 @@ class HvacHeatingWithTerminalCoolingTest < HvacMeasureTest
     assert_no_new_plants(@model)
     ZONE_NAMES.each do |zone_name|
       zone = zone(zone_name)
-      assert(zone.equipmentInCoolingOrder.first.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+      assert(zone.equipmentInCoolingOrder.first.to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
       assert(zone.equipmentInHeatingOrder.first.to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
     end
     assert_translates_as_served(ZONE_NAMES)
@@ -48,6 +48,26 @@ class HvacHeatingWithTerminalCoolingTest < HvacMeasureTest
     assert_empty(@model.getAirLoopHVACs)
   end
 
+  def test_ptacs_ventilate_where_no_doas_serves_the_zone
+    add_doas(ZONE_NAMES.first(1))
+    run_measure('heating_source' => 'electric_baseboard')
+    ptacs = assert_cooling_only_ptacs(ZONE_NAMES)
+    ptacs.each do |unit|
+      doas_zone = unit.thermalZone.get.nameString == ZONE_NAMES.first
+      assert_equal(!doas_zone, unit.isOutdoorAirFlowRateDuringHeatingOperationAutosized, unit.nameString)
+    end
+    first = zone(ZONE_NAMES.first)
+    assert(first.equipmentInCoolingOrder[0].to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
+    assert(first.equipmentInCoolingOrder[1].to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+    assert(first.equipmentInHeatingOrder[0].to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
+    assert(first.equipmentInHeatingOrder[1].to_ZoneHVACBaseboardConvectiveElectric.is_initialized)
+    ZONE_NAMES.drop(1).each do |zone_name|
+      zone = zone(zone_name)
+      assert(zone.equipmentInCoolingOrder.first.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+      assert(zone.equipmentInHeatingOrder.first.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+    end
+  end
+
   def test_hot_water_ptac_coils
     run_measure('heating_source' => 'hot_water_ptac_coil', 'boiler_fuel' => 'Electricity')
     units = assert_zone_units(@model, :getZoneHVACPackagedTerminalAirConditioners, ZONE_NAMES)
@@ -55,6 +75,39 @@ class HvacHeatingWithTerminalCoolingTest < HvacMeasureTest
     assert_water_coils_connected(@model)
     assert_equal('Electricity', @model.getBoilerHotWaters.first.fuelType)
     assert_empty(@model.getZoneHVACBaseboardConvectiveWaters)
+  end
+
+  def test_ventilating_ptac_goes_first_with_baseboard
+    run_measure('heating_source' => 'electric_baseboard')
+    ZONE_NAMES.each do |zone_name|
+      zone = zone(zone_name)
+      assert(zone.equipmentInCoolingOrder.first.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+      assert(zone.equipmentInHeatingOrder.first.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+    end
+  end
+
+  def test_existing_doas_stays_first_with_baseboard
+    add_doas(ZONE_NAMES)
+    run_measure('heating_source' => 'electric_baseboard')
+    ZONE_NAMES.each do |zone_name|
+      zone = zone(zone_name)
+      cooling = zone.equipmentInCoolingOrder
+      heating = zone.equipmentInHeatingOrder
+      assert(cooling[0].to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
+      assert(cooling[1].to_ZoneHVACPackagedTerminalAirConditioner.is_initialized)
+      assert(heating[0].to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized)
+      assert(heating[1].to_ZoneHVACBaseboardConvectiveElectric.is_initialized)
+    end
+  end
+
+  def test_rejects_central_gas_furnace_on_doas_zones
+    add_doas(ZONE_NAMES)
+    assert_rejected_without_changes({ 'heating_source' => 'central_gas_furnace' }, error: /central_gas_furnace cannot serve.*Existing DOAS/)
+  end
+
+  def test_fuel_oil_no_1_boiler
+    run_measure('heating_source' => 'hot_water_baseboard', 'boiler_fuel' => 'FuelOilNo1')
+    assert_equal('FuelOilNo1', @model.getBoilerHotWaters.first.fuelType)
   end
 
   def test_rejects_create_on_served_zone
@@ -79,6 +132,18 @@ class HvacHeatingWithTerminalCoolingTest < HvacMeasureTest
       assert_equal(@model.alwaysOffDiscreteSchedule.handle.to_s, coil.get.availabilitySchedule.handle.to_s)
     end
     units
+  end
+
+  # A minimal dedicated outdoor-air loop (sized on ventilation, constant-volume no-reheat terminals).
+  def add_doas(zone_names)
+    air_loop = OpenStudio::Model::AirLoopHVAC.new(@model)
+    air_loop.setName('Existing DOAS')
+    air_loop.sizingSystem.setTypeofLoadtoSizeOn('VentilationRequirement')
+    zone_names.each do |zone_name|
+      terminal = OpenStudio::Model::AirTerminalSingleDuctConstantVolumeNoReheat.new(@model, @model.alwaysOnDiscreteSchedule)
+      air_loop.addBranchForZone(zone(zone_name), terminal.to_StraightComponent)
+    end
+    air_loop
   end
 
   def assert_water_coils_connected_to_baseboards
