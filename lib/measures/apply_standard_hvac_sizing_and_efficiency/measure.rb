@@ -30,7 +30,8 @@ class ApplyStandardHvacSizingAndEfficiency < OpenStudio::Measure::ModelMeasure
     super(model, runner, user_arguments)
     return false unless runner.validateUserArguments(arguments(model), user_arguments)
 
-    if model.getAirLoopHVACs.empty? && model.getThermalZones.all? { |zone| zone.equipment.empty? }
+    # Zone exhaust fans alone are not HVAC to size.
+    if model.getAirLoopHVACs.empty? && model.getThermalZones.all? { |zone| zone.equipment.all? { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
       runner.registerError('The model has no HVAC to size.')
       return false
     end

@@ -108,7 +108,7 @@ Do not fall back to the deprecated monolithic measure for an unresolved configur
 
 1. Resolve BuildingSync IDs and linked premises to exact OpenStudio object and thermal-zone names before invoking a measure.
 2. Choose one exact topology using the [BuildingSync mapping](#buildingsync-hvac-mapping) or [legacy topology index](#exact-topology-index).
-3. Set `operation = create` only when every target zone is unserved. A blank `target_zone_names` selects all thermal zones. Exception: DOAS/ventilation-only loops are an outdoor-air layer. `hvac_doas` and `hvac_ventilation_only` can be created on zones that have zone equipment but no air loop; run them after all other HVAC upgrades. Zone-equipment topologies (PTAC, PTHP, fan coil, WLHP, GSHP, radiant, VRF) can be created on DOAS-served zones. When a zone-equipment topology replaces equipment, it keeps the DOAS loop. When DOAS/ventilation-only replaces, it replaces only the air loops and keeps the zone equipment. Air-loop topologies still conflict with DOAS-served zones. See [DOAS layering](#doas-layering-direct-to-zone).
+3. Set `operation = create` only when every target zone is unserved. A blank `target_zone_names` selects all thermal zones. Zone exhaust fans (`Fan:ZoneExhaust`, which `create_typical_building_from_model` adds to restrooms, kitchens and similar zones) do not count as service: create accepts zones that have them, and replace keeps them. Exception: DOAS/ventilation-only loops are an outdoor-air layer. `hvac_doas` and `hvac_ventilation_only` can be created on zones that have zone equipment but no air loop; run them after all other HVAC upgrades. Zone-equipment topologies (PTAC, PTHP, fan coil, WLHP, GSHP, radiant, VRF) can be created on DOAS-served zones. When a zone-equipment topology replaces equipment, it keeps the DOAS loop. When DOAS/ventilation-only replaces, it replaces only the air loops and keeps the zone equipment. Air-loop topologies still conflict with DOAS-served zones. See [DOAS layering](#doas-layering-direct-to-zone).
 4. Set `operation = replace` when existing HVAC dedicated to named zones must be removed. Replacement requires an explicit, complete `target_zone_names` list.
 5. Run focused `modify_existing_*` measures afterward for audited temperatures, efficiencies, capacities, economizers, or heat recovery.
 
@@ -321,7 +321,7 @@ CI runs the local suites alongside RSpec and archives local test artifacts if va
 
 ### Fixtures and maintenance
 
-Topology inputs have three named, unserved zones (`Zone One`, `Zone Two`, `Zone Three`) with floor/wall/roof geometry, constructions, dual-setpoint thermostats, lights, outdoor-air specifications, design days, and a fixed calendar year. Tests add existing baseboards or air loops in memory to stage replacement/conflict cases.
+Topology inputs have three named, unserved zones (`Zone One`, `Zone Two`, `Zone Three`) with floor/wall/roof geometry, constructions, dual-setpoint thermostats, lights, outdoor-air specifications, design days, and a fixed calendar year. Tests add existing baseboards, air loops or exhaust fans in memory to stage replacement/conflict cases.
 
 Modifier inputs include two separately named air systems with heat recovery and heating/cooling plants, allowing targeted changes to be checked against untouched equipment. The efficiency fixture also contains deliberately isolated component pairs for every supported efficiency setter. These small inputs are unit-test fixtures, not complete simulation-ready reference buildings.
 

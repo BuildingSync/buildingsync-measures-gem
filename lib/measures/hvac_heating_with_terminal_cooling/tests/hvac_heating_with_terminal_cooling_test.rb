@@ -110,6 +110,21 @@ class HvacHeatingWithTerminalCoolingTest < HvacMeasureTest
     assert_equal('FuelOilNo1', @model.getBoilerHotWaters.first.fuelType)
   end
 
+  def test_create_keeps_zone_exhaust_fans
+    handle = add_exhaust_fan('Zone One').handle.to_s
+    run_measure('heating_source' => 'electric_baseboard')
+    assert_cooling_only_ptacs(ZONE_NAMES)
+    assert_exhaust_fan_kept(handle, 'Zone One')
+    # The existing exhaust fan stays first; the ventilating PTAC comes next in both orders, then the baseboard.
+    zone = zone('Zone One')
+    cooling = zone.equipmentInCoolingOrder.map { |equipment| equipment.handle.to_s }
+    heating = zone.equipmentInHeatingOrder.map { |equipment| equipment.handle.to_s }
+    ptac = zone.equipment.find { |equipment| equipment.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized }.handle.to_s
+    baseboard = zone.equipment.find { |equipment| equipment.to_ZoneHVACBaseboardConvectiveElectric.is_initialized }.handle.to_s
+    [cooling, heating].each { |order| assert_equal([handle, ptac, baseboard], order) }
+    assert_translates_as_served(ZONE_NAMES)
+  end
+
   def test_rejects_create_on_served_zone
     add_baseboard('Zone Two')
     assert_rejected_without_changes({'target_zone_names' => 'Zone One, Zone Two'}, error: /requires unserved zones.*Zone Two/)

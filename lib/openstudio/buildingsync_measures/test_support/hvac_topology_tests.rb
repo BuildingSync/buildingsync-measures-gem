@@ -68,6 +68,27 @@ module HvacTopologyTests
                  @model.getZoneHVACBaseboardConvectiveElectrics.map(&:nameString).sort)
   end
 
+  def test_create_keeps_zone_exhaust_fans
+    handle = add_exhaust_fan('Zone One').handle.to_s
+    run_measure
+    assert_system(@model, ZONE_NAMES)
+    assert_exhaust_fan_kept(handle, 'Zone One')
+    workspace = assert_translates_as_served(ZONE_NAMES)
+    assert_equal(1, workspace.getObjectsByType('Fan:ZoneExhaust'.to_IddObjectType).size)
+  end
+
+  def test_replace_keeps_zone_exhaust_fans
+    ZONE_NAMES.first(2).each { |zone_name| add_baseboard(zone_name) }
+    handle = add_exhaust_fan('Zone One').handle.to_s
+    run_measure('operation' => 'replace', 'target_zone_names' => 'Zone One, Zone Two')
+    assert_system(@model, ZONE_NAMES.first(2))
+    assert_exhaust_fan_kept(handle, 'Zone One')
+    # The baseboards next to the fan are replaced; ventilation-only measures keep zone equipment.
+    expected_names = ventilation_only? ? ZONE_NAMES.first(2) : []
+    assert_equal(expected_names.map { |item| "#{item} Existing Baseboard" }.sort,
+                 @model.getZoneHVACBaseboardConvectiveElectrics.map(&:nameString).sort)
+  end
+
   def test_rejects_create_on_served_zone
     add_air_loop(['Zone One'])
     assert_rejected_without_changes({'target_zone_names' => 'Zone One'}, error: /creation requires/i)

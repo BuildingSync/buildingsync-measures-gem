@@ -15,15 +15,16 @@ zero-capacity, always-off electric placeholder, so the PTAC never heats. `boiler
 the hot-water options. A PTAC does not ventilate in a zone that a dedicated outdoor-air system already
 serves; the PTACs in the other target zones do.
 
-Zone equipment order: an existing dedicated outdoor-air terminal stays first for cooling and heating.
+Zone equipment order: existing equipment (a dedicated outdoor-air terminal, a zone exhaust fan) stays first for
+cooling and heating; an exhaust fan carries no load, so this doesn't change how the load is split.
 Next, in both orders, comes the new unit that brings in outdoor air: the furnace diffuser, or the PTAC when
 it ventilates. EnergyPlus gives each unit the load left by the units before it, so outdoor air delivered
 after the zone load is met would leave the zone off setpoint. When the PTACs do not ventilate (a dedicated
 outdoor-air system serves the zones), the PTAC cools first and the baseboard heats first.
 
 Only `operation=create` is supported. The zones must be unserved, apart from dedicated outdoor-air
-systems. `central_gas_furnace` cannot be combined with a dedicated outdoor-air system, so the measure
-rejects it on zones that one already serves.
+systems and zone exhaust fans (`Fan:ZoneExhaust`), which are kept. `central_gas_furnace` cannot be combined
+with a dedicated outdoor-air system, so the measure rejects it on zones that one already serves.
 
 ## BuildingSync mapping
 

@@ -100,6 +100,21 @@ class HvacMeasureTest < Minitest::Test
     baseboard
   end
 
+  # create_typical_building_from_model adds these to restrooms, kitchens and similar zones.
+  def add_exhaust_fan(zone_name)
+    fan = OpenStudio::Model::FanZoneExhaust.new(@model)
+    fan.setName("#{zone_name} Exhaust Fan")
+    assert(fan.addToThermalZone(zone(zone_name)))
+    fan
+  end
+
+  def assert_exhaust_fan_kept(handle, zone_name, model = @model)
+    fan = model.getFanZoneExhausts.find { |item| item.handle.to_s == handle }
+    refute_nil(fan, "Exhaust fan in #{zone_name} was removed")
+    assert_equal(zone_name, fan.thermalZone.get.nameString)
+    assert_includes(zone(zone_name, model).equipment.map { |equipment| equipment.handle.to_s }, handle)
+  end
+
   def add_air_loop(zone_names)
     air_loop = OpenStudio::Model::AirLoopHVAC.new(@model)
     air_loop.setName('Existing Shared Air Loop')
@@ -137,5 +152,6 @@ class HvacMeasureTest < Minitest::Test
     connected = workspace.getObjectsByType('ZoneHVAC:EquipmentConnections'.to_IddObjectType)
                          .map { |object| object.getString(0).get.upcase }
     zone_names.each { |zone_name| assert_includes(connected, zone_name.upcase) }
+    workspace
   end
 end

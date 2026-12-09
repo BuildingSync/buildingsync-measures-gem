@@ -60,8 +60,10 @@ class HvacChilledBeam < OpenStudio::Measure::ModelMeasure
       return false
     end
     affected = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }
+    # Zone exhaust fans do not condition the zone, so they neither block create nor get removed on replace.
+    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
     if operation == 'create'
-      conflicts = zones.select { |zone| !zone.equipment.empty? || affected.any? { |air_loop| air_loop.thermalZones.include?(zone) } }
+      conflicts = zones.select { |zone| !zone_equipment.call(zone).empty? || affected.any? { |air_loop| air_loop.thermalZones.include?(zone) } }
       unless conflicts.empty?
         runner.registerError("Chilled-beam creation requires unserved zones. Conflicts: #{conflicts.map { |zone| zone.name.to_s }.join(', ')}")
         return false
@@ -83,7 +85,7 @@ class HvacChilledBeam < OpenStudio::Measure::ModelMeasure
       if operation == 'replace'
         vrf_units = model.getAirConditionerVariableRefrigerantFlows.reject { |vrf| vrf.terminals.empty? }
         removed = zones.sum do |zone|
-          equipment = zone.equipment.to_a
+          equipment = zone_equipment.call(zone).to_a
           equipment.each(&:remove)
           equipment.size
         end
@@ -161,6 +163,8 @@ class HvacChilledBeam < OpenStudio::Measure::ModelMeasure
       plants = model.getPlantLoops.reject { |plant_loop| plant_handles.include?(plant_loop.handle.to_s) }
       summary = "Created one primary-air loop, #{terminals.size} chilled beams, and #{plants.size} plant loops using #{template}."
       summary = "Removed #{affected.size} air loops and #{removed} zone HVAC objects; #{summary} #{plant_note(model, plant_handles, orphaned_plants)}" if operation == 'replace'
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition(summary)
       true
     rescue LoadError => e

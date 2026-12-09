@@ -65,8 +65,9 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
     end
     doas_loops, affected = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }.partition(&dedicated_outdoor_air)
     doas_handles = doas_loops.flat_map { |air_loop| air_loop.demandComponents.map { |component| component.handle.to_s } }
+    # Zone exhaust fans do not condition the zone, so they do not block create.
     conflicts = zones.select do |zone|
-      zone.equipment.any? { |equipment| !doas_handles.include?(equipment.handle.to_s) } ||
+      zone.equipment.any? { |equipment| !doas_handles.include?(equipment.handle.to_s) && !equipment.to_FanZoneExhaust.is_initialized } ||
         affected.any? { |air_loop| air_loop.thermalZones.include?(zone) }
     end
     unless conflicts.empty?
@@ -74,7 +75,7 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
       return false
     end
 
-    # Equipment already in the zones (dedicated outdoor-air terminals) keeps the front of the zone order.
+    # Equipment already in the zones (dedicated outdoor-air terminals, zone exhaust fans) keeps the front of the zone order.
     existing_handles = zones.flat_map { |zone| zone.equipment.map { |equipment| equipment.handle.to_s } }
     source = runner.getStringArgumentValue('heating_source', user_arguments)
     fuel = runner.getStringArgumentValue('boiler_fuel', user_arguments)
@@ -118,6 +119,8 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
         return false
       end
       plants = model.getPlantLoops.count { |plant_loop| !plant_handles.include?(plant_loop.handle.to_s) }
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition("Created #{source} heating and #{zones.size} cooling-only PTACs with #{plants} plant loops " \
                                     "for #{zones.size} zones using #{template}.")
       true
@@ -181,7 +184,8 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
 
   # EnergyPlus gives each unit, in priority order, the load left by the units before it, so a unit that brings
   # in outdoor air must run before the units that meet the zone load. Equipment that was in the zone before
-  # this measure (dedicated outdoor-air terminals) keeps the front of both orders; the new equipment follows.
+  # this measure (dedicated outdoor-air terminals, zone exhaust fans) keeps the front of both orders; the new
+  # equipment follows. An exhaust fan carries no load, so its place doesn't change how the load is split.
   # First among the new equipment, in both orders, is the unit that ventilates: the furnace diffuser, or a
   # ventilating PTAC (its heating coil is a zero-capacity placeholder). When neither ventilates, the PTAC
   # cools first and the heating source heats first.

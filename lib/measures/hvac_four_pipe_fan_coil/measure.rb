@@ -65,7 +65,8 @@ class HvacFourPipeFanCoil < OpenStudio::Measure::ModelMeasure
     end
     doas_loops, affected = model.getAirLoopHVACs.select { |air_loop| (air_loop.thermalZones.to_a & zones).any? }.partition(&dedicated_outdoor_air)
     doas_handles = doas_loops.flat_map { |air_loop| air_loop.demandComponents.map { |component| component.handle.to_s } }
-    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) } }
+    # Zone exhaust fans do not condition the zone, so they neither block create nor get removed on replace.
+    zone_equipment = ->(zone) { zone.equipment.reject { |equipment| doas_handles.include?(equipment.handle.to_s) || equipment.to_FanZoneExhaust.is_initialized } }
     if operation == 'create'
       conflicts = zones.select { |zone| !zone_equipment.call(zone).empty? || affected.any? { |air_loop| air_loop.thermalZones.include?(zone) } }
       unless conflicts.empty?
@@ -118,6 +119,8 @@ class HvacFourPipeFanCoil < OpenStudio::Measure::ModelMeasure
       plants = model.getPlantLoops.reject { |plant_loop| plant_handles.include?(plant_loop.handle.to_s) }
       summary = "Created #{units.size} four-pipe fan-coil units and #{plants.size} plant loops for #{zones.size} zones using #{template}."
       summary = "Removed #{affected.size} air loops and #{removed} zone HVAC objects; #{summary} #{plant_note(model, plant_handles, orphaned_plants)}" if operation == 'replace'
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition(summary)
       true
     rescue LoadError => e

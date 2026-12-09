@@ -117,6 +117,8 @@ class HvacVentilationOnly < OpenStudio::Measure::ModelMeasure
       summary = "Removed #{affected.size} air loops and kept existing zone equipment; #{summary} #{plant_note(model, plant_handles, orphaned_plants)}" if operation == 'replace'
       zeroed = zones.sum { |zone| zone.equipment.count { |equipment| zero_outdoor_air.call(equipment) } }
       runner.registerInfo("Set outdoor air to 0 on #{zeroed} existing zone units; the ventilation loop supplies outdoor air directly to each zone.") if zeroed.positive?
+      exhaust_fans = zones.sum { |zone| zone.equipment.count { |equipment| equipment.to_FanZoneExhaust.is_initialized } }
+      runner.registerInfo("Kept #{exhaust_fans} existing zone exhaust fans; check their schedules and balanced-exhaust settings against the new system.") if exhaust_fans.positive?
       runner.registerFinalCondition(summary)
       true
     rescue StandardError => e
