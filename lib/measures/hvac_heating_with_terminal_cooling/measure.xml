@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_heating_with_terminal_cooling</name>
   <uid>5d3f2a8e-6b1c-4e47-9a0d-2f7c8b9e1a44</uid>
-  <version_id>40439d73-c619-427f-9fed-f1c3d8c2077d</version_id>
-  <version_modified>2026-12-09T22:30:58Z</version_modified>
+  <version_id>581f2c31-9945-4048-9c29-6849b01ae391</version_id>
+  <version_modified>2026-12-09T23:31:12Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacHeatingWithTerminalCooling</class_name>
   <display_name>Heating With Terminal Cooling HVAC</display_name>
@@ -175,7 +175,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>351927F6</checksum>
+      <checksum>6EF3C0CE</checksum>
     </file>
     <file>
       <filename>hvac_heating_with_terminal_cooling_test.rb</filename>

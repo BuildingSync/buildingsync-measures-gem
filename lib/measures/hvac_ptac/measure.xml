@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_ptac</name>
   <uid>f0fa4e41-9824-4470-aab5-3cf50b6a93fb</uid>
-  <version_id>7ae15bbc-73ce-4ff4-9d08-1eb9454607f8</version_id>
-  <version_modified>2026-12-08T19:18:10Z</version_modified>
+  <version_id>ccb8f705-148d-4b1f-bc4e-719a9ef02ca4</version_id>
+  <version_modified>2026-12-09T23:31:26Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacPtac</class_name>
   <display_name>PTAC HVAC</display_name>
@@ -121,7 +121,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>FC799E4B</checksum>
+      <checksum>1C349CA6</checksum>
     </file>
     <file>
       <filename>hvac_ptac_test.rb</filename>

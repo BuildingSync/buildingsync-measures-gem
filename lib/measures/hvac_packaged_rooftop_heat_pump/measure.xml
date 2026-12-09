@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_packaged_rooftop_heat_pump</name>
   <uid>af755ce8-9fe4-4ccb-93aa-a820e424d82c</uid>
-  <version_id>aa1f4b14-1d8d-4cff-a49e-844c36b7a435</version_id>
-  <version_modified>2026-12-08T19:18:08Z</version_modified>
+  <version_id>62ee5936-26bf-4711-a31d-7d96c07f3f5b</version_id>
+  <version_modified>2026-12-09T23:31:17Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacPackagedRooftopHeatPump</class_name>
   <display_name>Packaged Rooftop Heat Pump HVAC</display_name>
@@ -139,7 +139,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>0CAEFF4D</checksum>
+      <checksum>D276B9E2</checksum>
     </file>
     <file>
       <filename>hvac_packaged_rooftop_heat_pump_test.rb</filename>

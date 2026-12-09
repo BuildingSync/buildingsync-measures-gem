@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_ground_source_heat_pump</name>
   <uid>2fd1d318-3f7b-4983-8b10-1f205f733f87</uid>
-  <version_id>fb13f074-e5cc-48ca-88f2-c66d8f5709b7</version_id>
-  <version_modified>2026-12-08T19:18:07Z</version_modified>
+  <version_id>ce6e34e6-b995-49b3-a800-15f5601e61b2</version_id>
+  <version_modified>2026-12-09T23:31:09Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacGroundSourceHeatPump</class_name>
   <display_name>Ground-Source Heat Pump HVAC</display_name>
@@ -120,7 +120,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>19E5380C</checksum>
+      <checksum>C88FD5EA</checksum>
     </file>
     <file>
       <filename>hvac_ground_source_heat_pump_test.rb</filename>
