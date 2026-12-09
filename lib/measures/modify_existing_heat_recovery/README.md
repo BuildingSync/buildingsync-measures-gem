@@ -1,6 +1,6 @@
 # Modify Existing Heat Recovery
 
-Sets sensible or latent effectiveness on exact, named sensible-and-latent air-to-air heat exchangers.
+Sets sensible or latent effectiveness, or the ComStock ERV values, on exact, named sensible-and-latent air-to-air heat exchangers, or on all of them with `*`.
 
 ## BuildingSync mapping
 
@@ -13,7 +13,7 @@ Sets sensible or latent effectiveness on exact, named sensible-and-latent air-to
 ## Usage
 
 1. Resolve the heat-recovery record to OpenStudio exchanger names.
-2. Select sensible or latent effectiveness and enter a fraction from 0 to 1.
+2. Select sensible or latent effectiveness and enter a fraction from 0 to 1, or select `comstock_erv` to set every sensible and latent field to the ComStock ERV values (derated by 0.9); `effectiveness` is then ignored.
 3. Run separately when sensible and latent values differ.
 
-The selected value is applied uniformly at 100% and 75% airflow in heating and cooling.
+A sensible or latent value is applied uniformly at 100% and 75% airflow in heating and cooling. `comstock_erv` sets its own 100% and 75% values.
