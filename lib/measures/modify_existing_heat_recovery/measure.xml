@@ -3,18 +3,18 @@
   <schema_version>3.1</schema_version>
   <name>modify_existing_heat_recovery</name>
   <uid>ef1de350-f353-477a-b782-7d0c6a3a4b42</uid>
-  <version_id>d32433fe-e23b-42ae-a87d-4257de41ffc7</version_id>
-  <version_modified>2026-11-17T23:13:51Z</version_modified>
+  <version_id>2fcc5312-11a0-4902-9a44-fad169dfa986</version_id>
+  <version_modified>2026-12-09T19:55:38Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>ModifyExistingHeatRecovery</class_name>
   <display_name>Modify Existing Heat Recovery</display_name>
-  <description>Sets sensible or latent effectiveness on explicitly named air-to-air heat exchangers.</description>
-  <modeler_description>Updates all 100% and 75% heating/cooling effectiveness fields for the selected metric.</modeler_description>
+  <description>Sets sensible or latent effectiveness, or the ComStock ERV values, on explicitly named air-to-air heat exchangers, or on all of them with '*'.</description>
+  <modeler_description>Updates all 100% and 75% heating/cooling effectiveness fields for the selected metric. comstock_erv sets every sensible and latent field to the ComStock ERV values (derated by 0.9).</modeler_description>
   <arguments>
     <argument>
       <name>target_heat_exchanger_names</name>
       <display_name>Target Heat Exchanger Names</display_name>
-      <description>Comma-separated exact HeatExchangerAirToAirSensibleAndLatent names, or a JSON array of exact names (for names containing commas).</description>
+      <description>Comma-separated exact HeatExchangerAirToAirSensibleAndLatent names, a JSON array of exact names (for names containing commas), or '*' for every heat exchanger in the model.</description>
       <type>String</type>
       <required>true</required>
       <model_dependent>false</model_dependent>
@@ -22,6 +22,7 @@
     <argument>
       <name>effectiveness_metric</name>
       <display_name>Effectiveness Metric</display_name>
+      <description>comstock_erv sets all sensible and latent fields to the ComStock ERV values and ignores Effectiveness.</description>
       <type>Choice</type>
       <required>true</required>
       <model_dependent>false</model_dependent>
@@ -34,6 +35,10 @@
         <choice>
           <value>latent_effectiveness</value>
           <display_name>latent_effectiveness</display_name>
+        </choice>
+        <choice>
+          <value>comstock_erv</value>
+          <display_name>comstock_erv</display_name>
         </choice>
       </choices>
     </argument>
@@ -75,7 +80,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>A2E9A387</checksum>
+      <checksum>6E7CD782</checksum>
     </file>
     <file>
       <version>
@@ -86,13 +91,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>27E76F75</checksum>
+      <checksum>E31856B9</checksum>
     </file>
     <file>
       <filename>modify_existing_heat_recovery_test.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>4666C0FA</checksum>
+      <checksum>27069766</checksum>
     </file>
     <file>
       <filename>test_model.osm</filename>
