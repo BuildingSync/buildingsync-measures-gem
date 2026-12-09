@@ -15,11 +15,13 @@ class ModifyExistingHeatRecovery < OpenStudio::Measure::ModelMeasure
   end
 
   def description
-    'Sets sensible or latent effectiveness on explicitly named air-to-air heat exchangers.'
+    'Sets sensible or latent effectiveness, or the ComStock ERV values, on explicitly named air-to-air heat exchangers, ' \
+      "or on all of them with '#{ALL_TARGETS}'."
   end
 
   def modeler_description
-    'Updates all 100% and 75% heating/cooling effectiveness fields for the selected metric.'
+    'Updates all 100% and 75% heating/cooling effectiveness fields for the selected metric. comstock_erv sets every sensible ' \
+      'and latent field to the ComStock ERV values (derated by 0.9).'
   end
 
   def arguments(_model)
@@ -99,50 +101,37 @@ class ModifyExistingHeatRecovery < OpenStudio::Measure::ModelMeasure
       return false
     end
 
-    if metric == 'comstock_erv'
-      exchangers.each do |heat_exchanger|
-        # The 75% setters store value / (100% value at curve creation). Pin the 100% value to 1.0,
-        # store the 75/100 ratio, then set the 100% value so the 75% value reads as intended.
-        failed = prefixes.product(%w[Cooling Heating]).reject do |prefix, mode|
-          values = COMSTOCK_ERV[prefix]
-          heat_exchanger.send("set#{prefix}Effectivenessat100#{mode}AirFlow", 1.0) &&
-            heat_exchanger.send("set#{prefix}Effectivenessat75#{mode}AirFlow", values["75#{mode}"] / values["100#{mode}"]) &&
-            heat_exchanger.send("set#{prefix}Effectivenessat100#{mode}AirFlow", values["100#{mode}"])
-        end.map { |prefix, mode| "#{prefix} #{mode}" }
-        unless failed.empty?
-          runner.registerError("Failed to set #{failed.join(', ')} airflow on '#{heat_exchanger.name}'.")
-          return false
-        end
-        runner.registerInfo("Set ComStock ERV effectiveness on '#{heat_exchanger.name}'.")
-      end
-      runner.registerValue('heat_exchangers_updated', exchangers.size)
-      runner.registerFinalCondition("Updated #{metric} on #{exchangers.size} heat exchangers.")
-      return true
-    end
-
-    prefix = prefixes.first
     exchangers.each do |heat_exchanger|
-      # Since SDK 3.8 the 75% setters normalize a curve by the 100% value, and a
-      # zero reference raises a division-by-zero exception. Always build a neutral
-      # (ratio 1.0) curve at a reference of 1.0, then set only the 100% fields so
-      # the 75% values follow regardless of the exchanger's previous state.
-      failed = %w[100Cooling 75Cooling 100Heating 75Heating].reject do |suffix|
-        heat_exchanger.send("set#{prefix}Effectivenessat#{suffix}AirFlow", 1.0)
-      end
-      if failed.empty?
-        failed += %w[100Cooling 100Heating].reject do |suffix|
-          heat_exchanger.send("set#{prefix}Effectivenessat#{suffix}AirFlow", value)
-        end
-      end
+      failed = prefixes.product(%w[Cooling Heating]).reject do |prefix, mode|
+        values = metric == 'comstock_erv' ? COMSTOCK_ERV[prefix] : { "100#{mode}" => value, "75#{mode}" => value }
+        set_effectiveness(heat_exchanger, prefix, mode, values["100#{mode}"], values["75#{mode}"])
+      end.map { |prefix, mode| "#{prefix} #{mode}" }
       unless failed.empty?
         runner.registerError("Failed to set #{metric} at #{failed.join(', ')} airflow on '#{heat_exchanger.name}'.")
         return false
       end
-      runner.registerInfo("Set #{metric}=#{value} on '#{heat_exchanger.name}'.")
+      runner.registerInfo("Set #{metric}#{metric == 'comstock_erv' ? '' : "=#{value}"} on '#{heat_exchanger.name}'.")
     end
 
+    runner.registerValue('heat_exchangers_updated', exchangers.size)
     runner.registerFinalCondition("Updated #{metric} on #{exchangers.size} heat exchangers.")
     true
+  end
+
+  # An existing TableLookup keeps the normalization divisor it was created with (openstudio-standards
+  # uses the 90.1 effectiveness), and the 75% setter writes into that table, so the 75% value cannot be
+  # set relative to the current 100% value. Drop the curve instead: with no curve the effectiveness is
+  # flat (the 75% value reads as the 100% value). Set the 75% value only when it differs, which makes
+  # the SDK build a fresh table normalized by the new 100% value. A zero 100% value is never used as a
+  # divisor because it only occurs with an equal (flat) 75% value.
+  def set_effectiveness(heat_exchanger, prefix, mode, at100, at75)
+    curve = heat_exchanger.send("#{prefix.downcase}Effectivenessof#{mode}AirFlowCurve")
+    heat_exchanger.send("reset#{prefix}Effectivenessof#{mode}AirFlowCurve")
+    curve.get.remove if curve.is_initialized && curve.get.directUseCount.zero?
+    return false unless heat_exchanger.send("set#{prefix}Effectivenessat100#{mode}AirFlow", at100)
+    return true if (at75 - at100).abs < 1e-12
+
+    heat_exchanger.send("set#{prefix}Effectivenessat75#{mode}AirFlow", at75)
   end
 end
 

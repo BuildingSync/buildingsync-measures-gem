@@ -4,7 +4,7 @@ require 'json'
 # heating measure and the PTAC measure does not work because each one rejects zones the other has served.
 class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
   HEATING_SOURCES = %w[central_gas_furnace hot_water_baseboard electric_baseboard hot_water_ptac_coil].freeze
-  BOILER_FUELS = %w[NaturalGas Electricity FuelOilNo2 Propane].freeze
+  BOILER_FUELS = %w[NaturalGas Electricity FuelOilNo1 FuelOilNo2 Propane].freeze
 
   def name = 'Heating With Terminal Cooling HVAC'
   def description = 'Creates a heating source and cooling-only PTACs (single-speed DX) together in unserved zones.'
@@ -75,9 +75,17 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
       return false
     end
 
+    # Equipment already in the zones (dedicated outdoor-air terminals, zone exhaust fans) keeps the front of the zone order.
+    existing_handles = zones.flat_map { |zone| zone.equipment.map { |equipment| equipment.handle.to_s } }
     source = runner.getStringArgumentValue('heating_source', user_arguments)
     fuel = runner.getStringArgumentValue('boiler_fuel', user_arguments)
     template = runner.getStringArgumentValue('standards_template', user_arguments)
+    # addBranchForZone would move the zones off the DOAS loop and leave it with no zones, which EnergyPlus rejects.
+    if source == 'central_gas_furnace' && doas_loops.any?
+      runner.registerError("central_gas_furnace cannot serve zones that a dedicated outdoor-air system already serves (#{doas_loops.map { |air_loop| air_loop.name.to_s }.join(', ')}). " \
+                           'Use a baseboard or hot_water_ptac_coil heating source.')
+      return false
+    end
     hot_water = source.start_with?('hot_water')
     begin
       require 'openstudio-standards'
@@ -91,12 +99,14 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
                   when 'electric_baseboard' then standard.model_add_baseboard(model, zones)
                   else true
                   end
-        # The furnace loop supplies outdoor air; otherwise the PTACs ventilate unless a DOAS already does.
-        ptacs = standard.model_add_ptac(model, zones, cooling_type: 'Single Speed DX AC',
-                                                      heating_type: source == 'hot_water_ptac_coil' ? 'Water' : nil,
-                                                      hot_water_loop: hw_loop, fan_type: 'ConstantVolume',
-                                                      ventilation: source != 'central_gas_furnace' && doas_loops.empty?)
-        heating && ptacs && prioritize(zones, source)
+        # The furnace loop supplies outdoor air; otherwise a PTAC ventilates unless a DOAS already serves its zone.
+        doas_zones = doas_loops.flat_map { |air_loop| air_loop.thermalZones.to_a }
+        ptacs = zones.group_by { |zone| source != 'central_gas_furnace' && !doas_zones.include?(zone) }.all? do |ventilation, group|
+          standard.model_add_ptac(model, group, cooling_type: 'Single Speed DX AC',
+                                                heating_type: source == 'hot_water_ptac_coil' ? 'Water' : nil,
+                                                hot_water_loop: hw_loop, fan_type: 'ConstantVolume', ventilation: ventilation)
+        end
+        heating && ptacs && prioritize(zones, source, existing_handles)
       end
       unless synthesized
         runner.registerError("openstudio-standards failed to add '#{source}' with terminal cooling.")
@@ -152,7 +162,9 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
     controller.autosizeMinimumOutdoorAirFlowRate
     controller.autosizeMaximumOutdoorAirFlowRate
     OpenStudio::Model::AirLoopHVACOutdoorAirSystem.new(model, controller).addToNode(air_loop.supplyInletNode)
-    standard.create_coil_heating_gas(model, air_loop_node: air_loop.supplyOutletNode, name: 'Central Gas Furnace Htg Coil')
+    # openstudio-standards 0.8.5 (OpenStudio 3.11) moved create_coil_heating_gas from Standard to OpenstudioStandards::HVAC.
+    coil_creator = standard.respond_to?(:create_coil_heating_gas) ? standard : OpenstudioStandards::HVAC
+    coil_creator.create_coil_heating_gas(model, air_loop_node: air_loop.supplyOutletNode, name: 'Central Gas Furnace Htg Coil')
     fan = OpenStudio::Model::FanConstantVolume.new(model)
     fan.setName('Central Gas Furnace Fan')
     fan.addToNode(air_loop.supplyOutletNode)
@@ -168,21 +180,36 @@ class HvacHeatingWithTerminalCooling < OpenStudio::Measure::ModelMeasure
     true
   end
 
-  # PTACs take cooling first; the heating source takes heating first.
-  def prioritize(zones, source)
+  # EnergyPlus gives each unit, in priority order, the load left by the units before it, so a unit that brings
+  # in outdoor air must run before the units that meet the zone load. Equipment that was in the zone before
+  # this measure (dedicated outdoor-air terminals, zone exhaust fans) keeps the front of both orders; the new
+  # equipment follows. An exhaust fan carries no load, so its place doesn't change how the load is split.
+  # First among the new equipment, in both orders, is the unit that ventilates: the furnace diffuser, or a
+  # ventilating PTAC (its heating coil is a zero-capacity placeholder). When neither ventilates, the PTAC
+  # cools first and the heating source heats first.
+  def prioritize(zones, source, existing_handles)
     zones.each do |zone|
-      ptac = zone.equipment.find { |equipment| equipment.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized }
+      existing, added = zone.equipment.partition { |equipment| existing_handles.include?(equipment.handle.to_s) }
+      ptac = added.find { |equipment| equipment.to_ZoneHVACPackagedTerminalAirConditioner.is_initialized }
       return false unless ptac
 
-      heater = zone.equipment.find do |equipment|
+      heater = added.find do |equipment|
         source == 'central_gas_furnace' ? equipment.to_AirTerminalSingleDuctConstantVolumeNoReheat.is_initialized : equipment.iddObjectType.valueName.include?('Baseboard')
       end
-      next unless heater
-
-      zone.setCoolingPriority(ptac, 1)
-      zone.setHeatingPriority(heater, 1)
+      ventilator = ventilates?(ptac.to_ZoneHVACPackagedTerminalAirConditioner.get) ? ptac : (heater if source == 'central_gas_furnace')
+      first = existing.size + 1
+      zone.setCoolingPriority(ventilator || ptac, first)
+      zone.setHeatingPriority(ventilator || heater || ptac, first)
     end
     true
+  end
+
+  # True when the PTAC brings in outdoor air while heating (autosized or a positive flow).
+  def ventilates?(ptac)
+    return true if ptac.isOutdoorAirFlowRateDuringHeatingOperationAutosized
+
+    flow = ptac.outdoorAirFlowRateDuringHeatingOperation
+    flow.is_initialized && flow.get.positive?
   end
 
   # Same contract as the hvac_ptac measure: forwards standards warnings and fails on standards errors.

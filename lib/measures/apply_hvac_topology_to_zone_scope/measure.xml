@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>apply_hvac_topology_to_zone_scope</name>
   <uid>7e3f9b2c-4d1a-4c8e-9f6b-2a5d8e1c3b47</uid>
-  <version_id>6d660736-3af8-4bbe-9fe0-fe15e0f18de3</version_id>
-  <version_modified>2026-11-18T16:20:31Z</version_modified>
+  <version_id>fee5d850-65db-4bb2-9e0f-83c1157aa5a0</version_id>
+  <version_modified>2026-12-09T19:55:46Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>ApplyHvacTopologyToZoneScope</class_name>
   <display_name>Apply HVAC Topology To Zone Scope</display_name>
@@ -33,6 +33,10 @@
         <choice>
           <value>hvac_ground_source_heat_pump</value>
           <display_name>hvac_ground_source_heat_pump</display_name>
+        </choice>
+        <choice>
+          <value>hvac_heating_with_terminal_cooling</value>
+          <display_name>hvac_heating_with_terminal_cooling</display_name>
         </choice>
         <choice>
           <value>hvac_packaged_rooftop_ac</value>
@@ -224,7 +228,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>6EF85D27</checksum>
+      <checksum>AAC40B94</checksum>
     </file>
     <file>
       <filename>apply_hvac_topology_to_zone_scope_test.rb</filename>

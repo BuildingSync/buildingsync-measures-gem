@@ -19,7 +19,7 @@ OSW step arguments are fixed when a workflow is written, and a measure cannot ch
 | Modifier | Keys (JSON type) |
 |---|---|
 | `modify_existing_air_loop_controls` | `set_supply_air_temperatures` (boolean), `cooling_supply_air_temperature_c` (number), `heating_supply_air_temperature_c` (number), `set_economizer` (boolean), `economizer_control_type` (`NoEconomizer`, `FixedDryBulb`, `FixedEnthalpy`, `DifferentialDryBulb`, `DifferentialEnthalpy`, `ElectronicEnthalpy`), `economizer_high_limit_dry_bulb_temperature_c` (number), `economizer_high_limit_enthalpy_j_kg` (number) |
-| `modify_existing_heat_recovery` | `effectiveness_metric` (`sensible_effectiveness`, `latent_effectiveness`), `effectiveness` (number) |
+| `modify_existing_heat_recovery` | `effectiveness_metric` (`sensible_effectiveness`, `latent_effectiveness`, `comstock_erv`), `effectiveness` (number; ignored for `comstock_erv`) |
 | `modify_existing_hvac_equipment_efficiencies` | `efficiency_metric` (`dx_cooling_cop`, `dx_heating_cop`, `gas_burner_efficiency`, `electric_heating_efficiency`, `water_to_air_cooling_cop`, `water_to_air_heating_cop`, `vrf_cooling_cop`, `vrf_heating_cop`), `efficiency_value` (number) |
 | `modify_existing_plant_equipment` | `property` (`boiler_capacity_kw`, `boiler_thermal_efficiency`, `chiller_capacity_tons`, `chiller_reference_cop`), `value` (number) |
 | `modify_existing_plant_loop_temperatures` | `design_loop_exit_temperature_c` (number) |
