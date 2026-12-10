@@ -140,5 +140,107 @@ class ApplyHvacTopologyToZoneScopeTest < Minitest::Test
   def test_model_without_zones_fails
     @model.getThermalZones.each(&:remove)
     assert_rejected_without_changes({ 'topology_measure' => 'hvac_ptac' }, error: /no thermal zones/)
+    assert_rejected_without_changes({ 'topology_measure' => 'hvac_ptac', 'zone_scope' => 'conditioned_model_zones' }, error: /no thermal zones/)
+  end
+
+  def set_setpoints(zone_name, heating_c, cooling_c)
+    thermostat = zone(zone_name).thermostatSetpointDualSetpoint.get
+    { heating_c => :setHeatingSetpointTemperatureSchedule, cooling_c => :setCoolingSetpointTemperatureSchedule }.each do |value, setter|
+      schedule = OpenStudio::Model::ScheduleConstant.new(@model)
+      schedule.setValue(value)
+      assert(thermostat.public_send(setter, schedule))
+    end
+  end
+
+  def make_plenum(zone_name)
+    zone(zone_name).spaces.each { |space| space.setPartofTotalFloorArea(false) }
+  end
+
+  def conditioned(values = {})
+    { 'topology_measure' => 'hvac_ptac', 'zone_scope' => 'conditioned_model_zones' }.merge(values)
+  end
+
+  def test_zone_scope_choices
+    argument = @measure.arguments(@model).find { |item| item.name == 'zone_scope' }
+    assert_equal(%w[all_model_zones conditioned_model_zones explicit_zone_names], argument.choiceValues.to_a)
+    assert_equal('all_model_zones', argument.defaultValueAsString)
+  end
+
+  def test_conditioned_scope_skips_plenums_and_unconditioned_zones
+    make_plenum('Zone Two')
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    result = run_measure(conditioned)
+    assert_zone_units(@model, :getZoneHVACPackagedTerminalAirConditioners, ['Zone One'])
+    info = result.info.map(&:logMessage).join("\n")
+    assert_includes(info, 'Zone Two (plenum)')
+    assert_includes(info, 'Zone Three (neither heated nor cooled)')
+    assert_includes(info, 'Resolved zone_scope conditioned_model_zones to 1 zones: Zone One.')
+  end
+
+  def test_conditioned_scope_keeps_heated_only_and_cooled_only_zones
+    set_setpoints('Zone One', 20.0, 40.0)  # heated only
+    set_setpoints('Zone Two', 0.0, 26.0)   # cooled only
+    set_setpoints('Zone Three', 0.0, 40.0) # thermostat, but neither
+    result = run_measure(conditioned('topology_measure' => 'hvac_warm_air_furnace'))
+    assert_includes(result.info.map(&:logMessage).join("\n"), 'Zone Three (neither heated nor cooled)')
+    assert_equal(['Zone One', 'Zone Two'], @model.getAirLoopHVACs.flat_map { |loop| loop.thermalZones.map(&:nameString) }.sort)
+  end
+
+  def test_conditioned_scope_fails_without_eligible_zones
+    @model.getThermalZones.each(&:resetThermostatSetpointDualSetpoint)
+    assert_rejected_without_changes(conditioned, error: /no heated or cooled non-plenum/)
+    ZONE_NAMES.each { |zone_name| make_plenum(zone_name) }
+    assert_rejected_without_changes(conditioned, error: /no heated or cooled non-plenum/)
+  end
+
+  def test_conditioned_scope_binds_names_with_commas_and_ignores_zone_names_json
+    zone('Zone One').setName('Zone One, East')
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    run_measure(conditioned('zone_names_json' => '["Zone Three"]'))
+    assert_zone_units(@model, :getZoneHVACPackagedTerminalAirConditioners, ['Zone One, East', 'Zone Two'])
+  end
+
+  def test_other_scopes_still_include_filtered_zones
+    make_plenum('Zone Two')
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    run_measure('topology_measure' => 'hvac_ptac')
+    assert_zone_units(@model, :getZoneHVACPackagedTerminalAirConditioners, ZONE_NAMES)
+  end
+
+  def test_conditioned_replace_rejects_shared_air_loop_with_excluded_zone
+    add_air_loop(ZONE_NAMES)
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    assert_rejected_without_changes(conditioned('topology_measure' => 'hvac_pthp', 'operation' => 'replace'),
+                                    error: /partially remove shared air loops.*Zone Three/)
+  end
+
+  def test_conditioned_replace_keeps_excluded_zone_equipment
+    %w[One Three].each { |suffix| add_baseboard("Zone #{suffix}") }
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    run_measure(conditioned('topology_measure' => 'hvac_pthp', 'operation' => 'replace'))
+    assert_zone_units(@model, :getZoneHVACPackagedTerminalHeatPumps, ['Zone One', 'Zone Two'])
+    assert_equal(['Zone Three'], @model.getZoneHVACBaseboardConvectiveElectrics.map { |unit| unit.thermalZone.get.nameString })
+  end
+
+  def test_conditioned_create_keeps_topology_safety_checks
+    add_baseboard('Zone Two')
+    assert_rejected_without_changes(conditioned, error: /Zone Two/)
+  end
+
+  def test_conditioned_create_ignores_equipment_in_excluded_zones
+    add_baseboard('Zone Three')
+    zone('Zone Three').resetThermostatSetpointDualSetpoint
+    run_measure(conditioned)
+    assert_zone_units(@model, :getZoneHVACPackagedTerminalAirConditioners, ['Zone One', 'Zone Two'])
+  end
+
+  def test_measure_xml_matches_arguments
+    xml = REXML::Document.new(File.read(File.join(__dir__, '..', 'measure.xml')))
+    choices = lambda do |name|
+      xml.elements.to_a("measure/arguments/argument[name='#{name}']/choices/choice/value").map(&:text)
+    end
+    assert_equal(MEASURE_CLASS::ZONE_SCOPES, choices.call('zone_scope'))
+    assert_equal(MEASURE_CLASS::TOPOLOGY_MEASURES, choices.call('topology_measure'))
+    assert_equal('all_model_zones', xml.elements["measure/arguments/argument[name='zone_scope']/default_value"].text)
   end
 end
