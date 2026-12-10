@@ -14,9 +14,9 @@ Modify existing HVAC equipment—or synthesize a missing system—from BuildingS
 
 ## Reference
 
-- ASHRAE 211 L2 context: [ashrae-211-l2-semantic-mapping.md](ashrae-211-l2-semantic-mapping.md)
-- Supported type/default and implementation details: [modify_hvac_measure.md](modify_hvac_measure.md)
-- Implementation: [../measure.rb](../measure.rb)
+- ASHRAE 211 L2 context: [ashrae-211-l2-semantic-mapping.md](docs/ashrae-211-l2-semantic-mapping.md)
+- Supported type/default and implementation details: [modify_hvac_measure.md](docs/modify_hvac_measure.md)
+- Implementation: [measure.rb](measure.rb)
 
 ## Quick Use
 

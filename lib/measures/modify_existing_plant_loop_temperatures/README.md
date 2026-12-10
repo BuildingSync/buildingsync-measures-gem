@@ -18,3 +18,7 @@ Sets design loop exit temperature on exact, named plant loops without guessing l
 3. Run once for loops sharing the same design temperature.
 
 This measure changes sizing design temperature, not operational setpoint-manager schedules.
+
+## Workflow order
+
+Targets are resolved when the measure runs, so run it after the topology measures that create the loops. A design temperature meant to drive sizing goes before `apply_standard_hvac_sizing_and_efficiency` (once, after all topology and ventilation measures). Run it after sizing only to change the design value without resizing.

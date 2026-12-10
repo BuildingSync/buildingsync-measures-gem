@@ -38,6 +38,20 @@ The measure fails when nothing matches. Names are passed to the modifier as a JS
 
 This measure loads the selected modifier from a sibling directory, so the `modify_existing_*` measures from this gem must be installed in the same measures directory.
 
+## Workflow order
+
+Object names are resolved when this step runs, so only objects that exist at that point are targets. Place each step after the step that creates or replaces its targets; nothing is deferred or created.
+
+1. Prepare the model: standards building type, climate zone and design days.
+2. Conditioning topology measures, each with its exact zone set.
+3. `hvac_doas` / `hvac_ventilation_only`, last among topology steps.
+4. Optional sizing inputs: design supply-air temperatures (`modify_existing_air_loop_controls`) or design loop exit temperatures (`modify_existing_plant_loop_temperatures`) meant to drive sizing.
+5. `apply_standard_hvac_sizing_and_efficiency`, once for the whole model.
+6. Post-sizing additions from outside this gem, such as ComStock's `upgrade_hvac_exhaust_air_energy_or_heat_recovery`. This gem does not create heat recovery.
+7. Final audited overrides with `modify_existing_*`. Step 5 can overwrite values set before it. Apply the `comstock_erv` preset before audited effectiveness values.
+
+Do not re-run topology or sizing after step 7 without rebuilding the plan.
+
 ## Tests
 
 ```bash
