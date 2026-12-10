@@ -13,14 +13,15 @@ class ApplyHvacTopologyToZoneScope < OpenStudio::Measure::ModelMeasure
     hvac_packaged_rooftop_vav_hw_reheat hvac_ptac hvac_pthp hvac_radiant hvac_vav_electric_reheat
     hvac_vav_hw_reheat hvac_ventilation_only hvac_vrf hvac_warm_air_furnace hvac_water_loop_heat_pump
   ].freeze
-  ZONE_SCOPES = %w[all_model_zones explicit_zone_names].freeze
+  ZONE_SCOPES = %w[all_model_zones conditioned_model_zones explicit_zone_names].freeze
   # Set by this measure; topology_arguments_json must not override them.
   RESERVED_ARGUMENTS = %w[operation target_zone_names standards_template].freeze
 
   def name = 'Apply HVAC Topology To Zone Scope'
   def description = 'Runs one split HVAC topology measure on thermal-zone names resolved from the model at run time.'
   def modeler_description = 'zone_scope all_model_zones passes every thermal zone in the model, by exact name, to the ' \
-                            'selected topology measure; explicit_zone_names passes the exact names listed in zone_names_json. ' \
+                            'selected topology measure; conditioned_model_zones skips plenums and zones that openstudio-standards ' \
+                            'considers neither heated nor cooled; explicit_zone_names passes the exact names listed in zone_names_json. ' \
                             'Create and replace keep the topology measure\'s own safety checks.'
 
   def arguments(_model)
@@ -74,6 +75,9 @@ class ApplyHvacTopologyToZoneScope < OpenStudio::Measure::ModelMeasure
         runner.registerError("Thermal zones not found: #{missing.join(', ')}")
         return false
       end
+    elsif scope == 'conditioned_model_zones'
+      zone_names = conditioned_zone_names(model, runner)
+      return false unless zone_names
     else
       zone_names = model_names
     end
@@ -111,6 +115,33 @@ class ApplyHvacTopologyToZoneScope < OpenStudio::Measure::ModelMeasure
     argument.setDisplayName(display_name)
     argument.setDefaultValue(default) if default
     argument
+  end
+
+  # Matches create_typical's zone filter: plenums first (openstudio-standards reports them as heated and
+  # cooled), then zones that are neither heated nor cooled. Heated-only and cooled-only zones are kept.
+  # Returns the sorted names, or nil after registering an error.
+  def conditioned_zone_names(model, runner)
+    require 'openstudio-standards'
+    kept = []
+    skipped = []
+    model.getThermalZones.sort_by(&:nameString).each do |zone|
+      if OpenstudioStandards::ThermalZone.thermal_zone_plenum?(zone)
+        skipped << "#{zone.nameString} (plenum)"
+      elsif OpenstudioStandards::ThermalZone.thermal_zone_heated?(zone) || OpenstudioStandards::ThermalZone.thermal_zone_cooled?(zone)
+        kept << zone.nameString
+      else
+        skipped << "#{zone.nameString} (neither heated nor cooled)"
+      end
+    end
+    runner.registerInfo("zone_scope conditioned_model_zones skipped #{skipped.size} zones: #{skipped.join(', ')}.") unless skipped.empty?
+    if kept.empty?
+      runner.registerError('zone_scope conditioned_model_zones found no heated or cooled non-plenum thermal zones.')
+      return nil
+    end
+    kept
+  rescue StandardError, LoadError => e
+    runner.registerError("Could not resolve zone_scope conditioned_model_zones: #{e.message}")
+    nil
   end
 
   # Returns the unique names, or nil when the text is not a non-empty JSON array of non-empty strings.
