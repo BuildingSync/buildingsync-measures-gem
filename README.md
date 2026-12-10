@@ -80,7 +80,17 @@ This is a **short overview**, not the complete selection contract. Field names a
 | Explicitly no HVAC | Explicit `NoHeating`, `NoCooling`, no delivery mechanism, linked ventilation `None` | **No measure call** | Missing HVAC data is not an explicit no-system declaration. |
 | Other / Unknown | Principal label alone supplies no configuration | **not mappeable in this gem from the label alone** | Missing configuration data, not proof that a measure is unavailable; evaluate detailed records. |
 
-For multiple measures, build the matching zone equipment first and unconditioned DOAS/supply ventilation last. Keep each call's exact zone set; central-air systems cannot share zones with a separate DOAS. Hydronic mappings have a conservative single-plant-generating-call constraint because the wrappers cannot bind arbitrary plant IDs. Consult the [complete mapping and grouping requirements](docs/HVAC_MAPPING_AND_MIGRATION.md#applying-one-or-multiple-mappings) before assembling a workflow; an unresolved gap must not silently become a default subtype. Apply validated property modifiers afterward.
+For multiple measures, keep each call's exact zone set; central-air systems cannot share zones with a separate DOAS. Hydronic mappings have a conservative single-plant-generating-call constraint because the wrappers cannot bind arbitrary plant IDs. Consult the [complete mapping and grouping requirements](docs/HVAC_MAPPING_AND_MIGRATION.md#applying-one-or-multiple-mappings) before assembling a workflow; an unresolved gap must not silently become a default subtype unless the workflow applies a named, reported policy or approximation exception. Run the steps in this order (full detail in [Workflow step order](docs/HVAC_MAPPING_AND_MIGRATION.md#workflow-step-order)):
+
+1. Prepare the model (standards building type, climate zone, design days).
+2. Conditioning topology measures.
+3. `hvac_doas` / `hvac_ventilation_only`, last among topology steps.
+4. Optional design temperatures meant to drive sizing.
+5. `apply_standard_hvac_sizing_and_efficiency`, once.
+6. Post-sizing additions from outside this gem, such as ComStock heat recovery.
+7. Final audited `modify_existing_*` overrides.
+
+The topology, scope-wrapper, sizing and `modify_existing_*` measure READMEs carry the selection rules and workflow order they need, so they remain usable when only `lib/measures` is copied (for example by BuildingSync-to-OpenStudio workflows).
 
 ## Testing
 
