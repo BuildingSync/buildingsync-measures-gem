@@ -17,6 +17,11 @@ class ApplyHvacTopologyToZoneScope < OpenStudio::Measure::ModelMeasure
   # Set by this measure; topology_arguments_json must not override them.
   RESERVED_ARGUMENTS = %w[operation target_zone_names standards_template].freeze
 
+  # The nested measure's `super` would restart this already-started step ("Step already started" log).
+  module SkipStepStart
+    def run(*args) = @dispatched || super
+  end
+
   def name = 'Apply HVAC Topology To Zone Scope'
   def description = 'Runs one split HVAC topology measure on thermal-zone names resolved from the model at run time.'
   def modeler_description = 'zone_scope all_model_zones passes every thermal zone in the model, by exact name, to the ' \
@@ -99,6 +104,8 @@ class ApplyHvacTopologyToZoneScope < OpenStudio::Measure::ModelMeasure
       runner.registerError("Could not prepare topology measure '#{topology}': #{e.message}")
       return false
     end
+    measure.class.include(SkipStepStart)
+    measure.instance_variable_set(:@dispatched, true)
     measure.run(model, runner, arguments)
   end
 
