@@ -94,7 +94,7 @@ RSpec.describe 'Independent HVAC measures' do
       HvacPackagedRooftopAc.new => %w[operation target_zone_names standards_template],
       HvacPackagedRooftopHeatPump.new => %w[operation target_zone_names standards_template supplemental_heating_fuel],
       HvacPackagedRooftopVavElectricReheat.new => %w[operation target_zone_names standards_template],
-      HvacPackagedRooftopVavHwReheat.new => %w[operation target_zone_names standards_template],
+      HvacPackagedRooftopVavHwReheat.new => %w[operation target_zone_names standards_template heating_plant_id],
       HvacPtac.new => %w[operation target_zone_names standards_template],
       HvacPthp.new => %w[operation target_zone_names standards_template],
       HvacRadiant.new => %w[operation target_zone_names standards_template],
