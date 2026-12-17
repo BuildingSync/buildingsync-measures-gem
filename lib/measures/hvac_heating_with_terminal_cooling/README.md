@@ -35,3 +35,38 @@ with a dedicated outdoor-air system, so the measure rejects it on zones that one
 | `boiler_fuel` | `HeatingPlant/PrimaryFuel` on the boiler plant; exports may repeat it on `HeatingSource/PrimaryFuel` | The plant value wins, else the source value; a disagreement between them is conflicting input. Natural gas → `NaturalGas`, Electricity → `Electricity`, Fuel oil no 1 → `FuelOilNo1`, Fuel oil no 2 → `FuelOilNo2`, Propane and Liquid propane → `Propane` | High when present. A missing, `Unknown` or unsupported fuel is not defaulted (missing detailed fields are not permission to select measure defaults). District steam or district hot water is a district-heating configuration, not a boiler fuel |
 | `target_zone_names` | `LinkedPremises` IDREFs on the HVAC system or its components | Resolve every IDREF to an exact model-zone name | The consumer resolves BuildingSync IDs to model names |
 | `standards_template` | No direct BuildingSync field | Set by workflow or baseline policy | Not audit data |
+
+### Selection rules
+
+Abbreviations: `D` = `Delivery`; `A` = `D/DeliveryType/CentralAirDistribution`; `Z` = `D/DeliveryType/ZoneEquipment`; `HS`/`CS` = the `HeatingSource`/`CoolingSource` referenced by `D/HeatingSourceID/@IDref` / `D/CoolingSourceID/@IDref`; `H`/`C` = their `HeatingSourceType`/`CoolingSourceType`; `DX` = `C/DX`; `HP` = the `HeatingPlant` referenced by `H/SourceHeatingPlantID/@IDref`; `CN` = a referenced `CondenserPlant`.
+
+Every delivery needs **both** `HeatingSourceID` and `CoolingSourceID`, each resolving to exactly one record of the right kind; duplicate, broken or wrong-kind references fail. A missing `NoHeating`/`NoCooling` reference is missing input. Treating it as absent heating or cooling is a named **non-blocking by policy** exception (see [Mapping results and exceptions](#mapping-results-and-exceptions)).
+
+**Separate heating with cooling-only PTAC** (two deliveries, one `HVACSystem`, same premises; heating `D` → `CS` with `exists(C/NoCooling)`; PTAC `D` → `HS` with `exists(H/NoHeating)`):
+
+- PTAC half: `exists(Z)`; `DX/DXSystemType = "Packaged terminal air conditioner (PTAC)"`; `CS/PrimaryFuel = "Electricity"`; `CS/CoolingMedium` in `{ "Air", "Refrigerant" }`; absent `Z/Convection`, `Z/Radiant`, `Z/Other`, `Z/FanBased/FanBasedDistributionType`. `DX/CondenserPlantIDs` absent, or resolving to `CN` with `exists(CN/AirCooled)` and no `EvaporativelyCooledCondenser`.
+- `central_gas_furnace`: `exists(A)`; `A/AirDeliveryType = "Central fan"`; `A/TerminalUnit = "CAV terminal box no reheat"`; `A/ReheatSource = "None"`; `HeatingAndCoolingSystems/ZoningSystemType` in `{ "Single zone", "Multi zone" }`; `exists(H/Furnace)`, `H/Furnace/FurnaceType` in `{ "Warm air", "Other" }`; `HS/PrimaryFuel = "Natural gas"`; `HS/HeatingMedium = "Air"`; `HS/Quantity = 1`; absent `A/ReheatPlantID`, `A/FanBased/FanBasedDistributionType`.
+- `electric_baseboard`: `Z/Convection/ConvectionType = "Perimeter baseboard"`; `exists(H/ElectricResistance)`; `HS/PrimaryFuel = "Electricity"`; `HS/HeatingMedium = "Air"`; absent `Z/Radiant`, `Z/Other`, `Z/FanBased/FanBasedDistributionType`.
+- `hot_water_baseboard`: the same baseboard delivery; `HP/Boiler/BoilerType = "Hot water"`; `HS/HeatingMedium = "Hot water"`; `HP/Quantity` and `HP/Boiler/Quantity` = `1`.
+
+**PTAC with hot water coil** (`hot_water_ptac_coil`, one delivery): `exists(Z)`; `HP/Boiler/BoilerType = "Hot water"`; `HS/HeatingMedium = "Hot water"`; the PTAC cooling half above; `HP/Quantity` and `HP/Boiler/Quantity` = `1`.
+
+**Identity:** one call builds one furnace loop or one boiler loop. Several pairs, or several heating deliveries sharing one furnace or boiler plant, go in one call on their zone union; do not split one plant across calls. At most one plant-generating call runs on a model without existing plant loops. `central_gas_furnace` cannot share zones with a DOAS.
+
+Not this measure: gas-heated PTACs, standalone baseboards or radiators, and steam or district heating are **not mappeable in this gem**.
+
+## Mapping results and exceptions
+
+A consumer classifies each BuildingSync record as a match, missing input, conflicting input, mapping gap (the measure exists but the schema or measure cannot pin down the configuration), or **not mappeable in this gem**. Only a match runs this measure. Another result can be relaxed only through a named exception: **non-blocking by policy** (a deliberate departure) or **approximation** (a stand-in model). Report each as a warning with its name, the affected IDs and zones, the original result, and what was generated or omitted. Strict mode, the default, disables every exception. Never drop an unsupported constituent silently.
+
+## Workflow order
+
+1. Prepare the model: standards building type, climate zone and design days (for example from `create_typical_building_from_model`).
+2. Conditioning topology measures, including this one, each with its exact zone set.
+3. `hvac_doas` / `hvac_ventilation_only`, last among topology steps.
+4. Optional sizing inputs: design supply-air temperatures (`modify_existing_air_loop_controls`) or design loop exit temperatures (`modify_existing_plant_loop_temperatures`) meant to drive sizing.
+5. `apply_standard_hvac_sizing_and_efficiency`, once for the whole model.
+6. Post-sizing additions from outside this gem, such as ComStock's `upgrade_hvac_exhaust_air_energy_or_heat_recovery`. This gem does not create heat recovery.
+7. Final audited overrides with `modify_existing_*`. Step 5 can overwrite values set before it. Apply the `comstock_erv` preset before audited effectiveness values.
+
+Modifiers resolve their target objects when they run; a step with no matching object fails. Do not re-run topology or sizing after step 7 without rebuilding the plan.
