@@ -3,13 +3,13 @@
   <schema_version>3.1</schema_version>
   <name>hvac_packaged_rooftop_vav_hw_reheat</name>
   <uid>e759ea7b-d1a6-4841-a7a5-f6ea83f33cbc</uid>
-  <version_id>4262aa06-674f-4ad5-9b2a-ded7b7b7da87</version_id>
-  <version_modified>2026-12-09T23:31:23Z</version_modified>
+  <version_id>78deff4b-d0cd-40fd-9218-846a15f85625</version_id>
+  <version_modified>2026-12-14T22:02:53Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacPackagedRooftopVavHwReheat</class_name>
   <display_name>Packaged Rooftop VAV with Hot Water Reheat HVAC</display_name>
   <description>Creates packaged rooftop VAV with hot-water reheat or replaces HVAC dedicated to selected zones.</description>
-  <modeler_description>Uses one PVAV Reheat synthesis path; replacement rejects partial shared-loop removal and removes pre-existing plant loops left without loads.</modeler_description>
+  <modeler_description>Create can share a gas boiler loop by heating plant ID. Replacement rejects partial shared-loop removal and removes pre-existing plant loops left without loads.</modeler_description>
   <arguments>
     <argument>
       <name>operation</name>
@@ -80,6 +80,15 @@
         </choice>
       </choices>
     </argument>
+    <argument>
+      <name>heating_plant_id</name>
+      <display_name>Heating Plant ID</display_name>
+      <description>Create only: reuse the gas boiler loop tagged with this exact ID, or create one. Blank uses standard PVAV synthesis.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
   </arguments>
   <outputs />
   <provenances />
@@ -109,7 +118,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>A769E585</checksum>
+      <checksum>06701CB0</checksum>
     </file>
     <file>
       <version>
@@ -120,13 +129,13 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>EEC3CD18</checksum>
+      <checksum>F71E4DC7</checksum>
     </file>
     <file>
       <filename>hvac_packaged_rooftop_vav_hw_reheat_test.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>FA26AA53</checksum>
+      <checksum>24832C1C</checksum>
     </file>
     <file>
       <filename>test_model.osm</filename>

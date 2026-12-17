@@ -1,9 +1,11 @@
 require 'json'
 
 class HvacPackagedRooftopVavHwReheat < OpenStudio::Measure::ModelMeasure
+  HEATING_PLANT_FEATURE = 'buildingsync.heating_plant_id'.freeze
+
   def name = 'Packaged Rooftop VAV with Hot Water Reheat HVAC'
   def description = 'Creates packaged rooftop VAV with hot-water reheat or replaces HVAC dedicated to selected zones.'
-  def modeler_description = 'Uses one PVAV Reheat synthesis path; replacement rejects partial shared-loop removal and removes pre-existing plant loops left without loads.'
+  def modeler_description = 'Create can share a gas boiler loop by heating plant ID. Replacement rejects partial shared-loop removal and removes pre-existing plant loops left without loads.'
 
   def arguments(_model)
     args = OpenStudio::Measure::OSArgumentVector.new
@@ -25,6 +27,11 @@ class HvacPackagedRooftopVavHwReheat < OpenStudio::Measure::ModelMeasure
     template.setDisplayName('Standards Template')
     template.setDefaultValue('90.1-2019')
     args << template
+    plant_id = OpenStudio::Measure::OSArgument.makeStringArgument('heating_plant_id', false)
+    plant_id.setDisplayName('Heating Plant ID')
+    plant_id.setDescription('Create only: reuse the gas boiler loop tagged with this exact ID, or create one. Blank uses standard PVAV synthesis.')
+    plant_id.setDefaultValue('')
+    args << plant_id
     args
   end
 
@@ -33,6 +40,11 @@ class HvacPackagedRooftopVavHwReheat < OpenStudio::Measure::ModelMeasure
     return false unless runner.validateUserArguments(arguments(model), user_arguments)
 
     operation = runner.getStringArgumentValue('operation', user_arguments)
+    plant_id = runner.getStringArgumentValue('heating_plant_id', user_arguments).strip
+    if operation != 'create' && !plant_id.empty?
+      runner.registerError('heating_plant_id is supported only for create.')
+      return false
+    end
     text = runner.getStringArgumentValue('target_zone_names', user_arguments).strip
     begin
       requested = text.start_with?('[') ? JSON.parse(text) : text.split(',').map(&:strip)
@@ -97,7 +109,12 @@ class HvacPackagedRooftopVavHwReheat < OpenStudio::Measure::ModelMeasure
       template = runner.getStringArgumentValue('standards_template', user_arguments)
       standard = Standard.build(template)
       synthesized = with_standards_log(runner, "'PVAV Reheat' #{operation}") do
-        standard.model_add_hvac_system(model, 'PVAV Reheat', 'NaturalGas', nil, 'Electricity', zones)
+        if plant_id.empty?
+          standard.model_add_hvac_system(model, 'PVAV Reheat', 'NaturalGas', nil, 'Electricity', zones)
+        else
+          hot_water = heating_plant(model, standard, plant_id)
+          standard.model_add_pvav(model, zones, hot_water_loop: hot_water, chilled_water_loop: nil, electric_reheat: false)
+        end
       end
       unless synthesized
         runner.registerError("openstudio-standards failed to add 'PVAV Reheat' for #{operation}.")
@@ -131,6 +148,35 @@ class HvacPackagedRooftopVavHwReheat < OpenStudio::Measure::ModelMeasure
                          'does not have an Output', 'Prior to OpenStudio 2.6.2'].freeze
 
   private
+
+  # The display name is not an identity. Never adopt an untagged loop, even one called
+  # 'Hot Water Loop'. A persisted tag is valid only on a compatible space-heating loop.
+  def heating_plant(model, standard, id)
+    matches = model.getPlantLoops.select do |plant|
+      next false unless plant.hasAdditionalProperties
+
+      tag = plant.additionalProperties.getFeatureAsString(HEATING_PLANT_FEATURE)
+      tag.is_initialized && tag.get == id
+    end
+    raise "Multiple plant loops have heating_plant_id '#{id}'." if matches.size > 1
+
+    plant = matches.first
+    if plant.nil?
+      plant = standard.model_add_hw_loop(model, 'NaturalGas', system_name: 'BuildingSync Hot Water Loop')
+      raise "Could not tag heating plant '#{id}'." unless plant.additionalProperties.setFeature(HEATING_PLANT_FEATURE, id)
+    end
+
+    supply = plant.supplyComponents.select { |component| plant_equipment?(component) }
+    boiler = supply.first.to_BoilerHotWater if supply.size == 1
+    loads = plant.demandComponents.select { |component| plant_equipment?(component) }
+    unless plant.sizingPlant.loopType == 'Heating' && plant.fluidType == 'Water' &&
+           plant.sizingPlant.designLoopExitTemperature > OpenStudio.convert(130.0, 'F', 'C').get &&
+           boiler&.is_initialized && boiler.get.fuelType == 'NaturalGas' &&
+           loads.all? { |component| component.to_CoilHeatingWater.is_initialized }
+      raise "Incompatible heating_plant_id '#{id}': expected a high-temperature natural gas boiler loop for space heating."
+    end
+    plant
+  end
 
   # openstudio-standards reports most synthesis problems through the OpenStudio log and still returns the
   # model, so its return value cannot tell a failed step from a good one. This captures the log while the
