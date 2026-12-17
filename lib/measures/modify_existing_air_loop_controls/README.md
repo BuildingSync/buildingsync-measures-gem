@@ -20,3 +20,7 @@ Changes supply-air design temperatures and/or economizer controls on exact, name
 3. Run once for loops sharing the same values.
 
 Unmatched names are errors; loops without outdoor-air systems receive an economizer warning.
+
+## Workflow order
+
+Targets are resolved when the measure runs, so run it after the topology measures that create the loops. Supply-air temperatures are sizing design values: to drive sizing, run them before `apply_standard_hvac_sizing_and_efficiency` (once, after all topology and ventilation measures). Economizer and other audited control overrides go after sizing, which can overwrite earlier values.

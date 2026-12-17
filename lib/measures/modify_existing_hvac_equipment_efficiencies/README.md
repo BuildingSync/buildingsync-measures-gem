@@ -21,3 +21,7 @@ Sets one efficiency metric on explicitly named existing coils or VRF outdoor uni
 3. Run once for all named objects receiving that value.
 
 Unsupported object/metric combinations are warned and unchanged. If none support the metric, the measure fails.
+
+## Workflow order
+
+Targets are resolved when the measure runs, so run it after the topology measures that create them. Run it after `apply_standard_hvac_sizing_and_efficiency` (once, after all topology and ventilation measures), which sets standard efficiencies and would overwrite earlier values.
