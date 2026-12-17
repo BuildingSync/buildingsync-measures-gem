@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_doas</name>
   <uid>17f3b675-a3bc-4aba-8f34-824ffd389ff7</uid>
-  <version_id>d7c0f8b2-6b57-4c44-bd66-710b2dc501b2</version_id>
-  <version_modified>2026-12-09T23:31:03Z</version_modified>
+  <version_id>fefab51b-82e1-4202-acf4-d4008b66db4e</version_id>
+  <version_modified>2026-12-10T19:31:06Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacDoas</class_name>
   <display_name>Dedicated Outdoor Air System HVAC</display_name>
@@ -110,7 +110,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>CAA2753E</checksum>
+      <checksum>46DCDE89</checksum>
     </file>
     <file>
       <version>

@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>hvac_ventilation_only</name>
   <uid>0c502511-f1aa-4c77-ba09-e9edf98e713b</uid>
-  <version_id>f2391ef7-d8ed-45ce-8e1e-263b06264f26</version_id>
-  <version_modified>2026-12-09T23:31:39Z</version_modified>
+  <version_id>662327de-222e-4872-a1aa-4fa5d39ebd05</version_id>
+  <version_modified>2026-12-10T19:31:09Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>HvacVentilationOnly</class_name>
   <display_name>Ventilation-Only HVAC</display_name>
@@ -110,7 +110,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>A71BE906</checksum>
+      <checksum>A11A8AAD</checksum>
     </file>
     <file>
       <version>

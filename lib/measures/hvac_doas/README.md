@@ -14,10 +14,41 @@ Adds a dedicated outdoor-air system to zones without air-loop service, or replac
 
 | Measure input | Candidate BuildingSync field(s) | Selection rule | Confidence/notes |
 |---|---|---|---|
-| `operation` and L200 selection (preferred) | `HVACSystem/OtherHVACSystems/OtherHVACSystem/OtherHVACType/MechanicalVentilation/VentilationType = "Dedicated outdoor air system"`; corroborate `HeatingAndCoolingSystems/Deliveries/Delivery/DeliveryType/CentralAirDistribution` and matching `LinkedPremises` | Active/baseline records select `create`; same facts on `HVACSystem[@Status = "Proposed"]` select `replace` | High when dedicated ventilation and delivery premises agree |
-| L100/L000 fallback only | `HVACSystem/PrincipalHVACSystemType = "Dedicated Outdoor Air System"` | Use only if L200 is unavailable and noncontradictory | Medium |
-| MANUAL CHECK | Proposed status is unclear; `VentilationType` is `Supply only`, `Heat recovery ventilator`, `Energy recovery ventilator`, `Other`, or `Unknown`; or a dedicated outdoor-air loop is not established | Confirm DOAS topology and replacement scope | Required if any condition applies |
+| `operation` and L200 selection (preferred) | `HVACSystem/OtherHVACSystems/OtherHVACSystem/OtherHVACType/MechanicalVentilation/VentilationType = "Dedicated outdoor air system"`; corroborate `HeatingAndCoolingSystems/Deliveries/Delivery/DeliveryType/CentralAirDistribution` and matching `LinkedPremises` | `create` for zones without air-loop service; `replace` only when the workflow explicitly replaces the air loops on those zones. `@Status` alone never selects `replace`. All rules in [Selection rules](#selection-rules) must hold | High when every selection rule holds |
+| L100/L000 family label | `HVACSystem/PrincipalHVACSystemType = "Dedicated Outdoor Air System"` | Identifies the family only. Generating from it alone needs a named exception (see [Mapping results and exceptions](#mapping-results-and-exceptions)); L200 detail always overrides it | Not a match |
+| MANUAL CHECK | `VentilationType` is `Supply only`, `Heat recovery ventilator`, `Energy recovery ventilator`, `Other`, or `Unknown`; or a dedicated outdoor-air loop is not established | Confirm DOAS topology and replacement scope | Required if any condition applies |
 | `target_zone_names` | `OtherHVACSystem/LinkedPremises/ThermalZone/LinkedThermalZoneID/@IDref` and associated delivery/HVAC-system `LinkedPremises`; alternatives `LinkedSpaceID/@IDref` and `LinkedSectionID/@IDref` | Resolve all served premises; include complete shared-loop scope for `replace` | Consumer owns ID resolution |
 | `standards_template` | No direct field | Workflow policy | Direct construction does not query standards data |
 
-This topology supplies ventilation air only. It can be combined with a zone-equipment topology (PTAC, PTHP, fan coil, WLHP, GSHP, radiant, VRF). Run this measure after all other HVAC upgrades. Existing zone equipment is kept during both create and replace. Pre-existing plant loops that still serve loads are kept; a loop left without loads once the replaced air loops are gone is removed. The DOAS supplies outdoor air directly to each zone, and zone-unit outdoor air is set to 0 so the DOAS is the only ventilation source. See [DOAS layering](../../../docs/HVAC_MAPPING_AND_MIGRATION.md#doas-layering-direct-to-zone).
+### Selection rules
+
+Abbreviations: `O` = `OtherHVACSystem`, `MV` = `O/OtherHVACType/MechanicalVentilation`, `D` = a linked `Delivery`, `A` = `D/DeliveryType/CentralAirDistribution`, `H`/`C` = the heating/cooling source type referenced by `D/HeatingSourceID` / `D/CoolingSourceID`.
+
+- `MV/VentilationType = "Dedicated outdoor air system"`; `O/Integration = "Stand-alone"`; at least one `O/LinkedDeliveryIDs/LinkedDeliveryID/@IDref` resolves to a `D`.
+- Every linked `D`: `exists(A)`; `A/AirDeliveryType = "Central fan"`; `A/TerminalUnit = "CAV terminal box no reheat"`; `A/ReheatSource = "None"`; `exists(H/NoHeating)`; `exists(C/NoCooling)`. Missing heating/cooling references are missing input, not proof of unconditioned air.
+- Absent: `A/ReheatPlantID`, `A/FanBased/FanBasedDistributionType`, `MV/MakeupAirSourceID`, `MV/VentilationControlMethods`, `MV/VentilationZoneControl`.
+- Guards: `MV/DemandControlVentilation` is `false` or `0`; `O/PrimaryFuel = "Electricity"`; `O/Quantity = 1`.
+- One call per `O`; its zones are the union of the linked deliveries' zones. Ventilation deliveries are distinct from conditioning deliveries and belong to only one ventilation `O`; ventilation loops do not overlap.
+- Not this measure: a DOAS with heating or cooling on its delivery (conditioned DOAS), `Supply only` (use `hvac_ventilation_only`), HRV/ERV, `Exhaust only`, and spot exhaust are **not mappeable in this gem**. An `O/Integration` of `Integrated with central/local air distribution` with another ventilation type needs no ventilation measure: the conditioning system supplies the outdoor air. The DOAS label alone does not establish untreated air.
+
+### Behavior
+
+This topology supplies ventilation air only. It can be combined with a zone-equipment topology (PTAC, PTHP, fan coil, WLHP, GSHP, radiant, VRF); air-loop topologies cannot share zones with it. Existing zone equipment is kept during both create and replace. Pre-existing plant loops that still serve loads are kept; a loop left without loads once the replaced air loops are gone is removed; partial removal of a shared loop is rejected, so `replace` must list every zone the loop serves. The DOAS supplies outdoor air directly to each zone, takes the first zone-equipment priority, and sets zone-unit outdoor air to 0 so it is the only ventilation source. Zone exhaust fans are kept. It creates no heating or cooling coils, heat recovery, or exhaust.
+
+Run it after every conditioning topology measure: a zone-equipment measure run afterward keeps its own outdoor air, so ventilation would be counted twice.
+
+## Mapping results and exceptions
+
+A consumer classifies each BuildingSync record as a match, missing input, conflicting input, mapping gap (the measure exists but the schema or measure cannot pin down the configuration), or **not mappeable in this gem**. Only a match runs this measure. Another result can be relaxed only through a named exception: **non-blocking by policy** (a deliberate departure, such as reading `MV/VentilationType = "Unknown"` as untyped) or **approximation** (a stand-in model). Report each as a warning with its name, the affected IDs and zones, the original result, and what was generated or omitted. Strict mode, the default, disables every exception. Never drop an unsupported constituent silently.
+
+## Workflow order
+
+1. Prepare the model: standards building type, climate zone and design days (for example from `create_typical_building_from_model`).
+2. Conditioning topology measures, each with its exact zone set.
+3. `hvac_doas` / `hvac_ventilation_only`, last among topology steps.
+4. Optional sizing inputs: design supply-air temperatures (`modify_existing_air_loop_controls`) or design loop exit temperatures (`modify_existing_plant_loop_temperatures`) meant to drive sizing.
+5. `apply_standard_hvac_sizing_and_efficiency`, once for the whole model.
+6. Post-sizing additions from outside this gem, such as ComStock's `upgrade_hvac_exhaust_air_energy_or_heat_recovery`. This gem does not create heat recovery.
+7. Final audited overrides with `modify_existing_*`. Step 5 can overwrite values set before it. Apply the `comstock_erv` preset before audited effectiveness values.
+
+Modifiers resolve their target objects when they run; a step with no matching object fails. Do not re-run topology or sizing after step 7 without rebuilding the plan.

@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>modify_existing_heat_recovery</name>
   <uid>ef1de350-f353-477a-b782-7d0c6a3a4b42</uid>
-  <version_id>2fcc5312-11a0-4902-9a44-fad169dfa986</version_id>
-  <version_modified>2026-12-09T19:55:38Z</version_modified>
+  <version_id>d530f973-0f0b-4379-bdcc-309042a87125</version_id>
+  <version_modified>2026-12-10T19:31:20Z</version_modified>
   <xml_checksum>AC2EC58F</xml_checksum>
   <class_name>ModifyExistingHeatRecovery</class_name>
   <display_name>Modify Existing Heat Recovery</display_name>
@@ -80,7 +80,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>6E7CD782</checksum>
+      <checksum>F1A52F29</checksum>
     </file>
     <file>
       <version>

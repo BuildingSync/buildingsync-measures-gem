@@ -19,3 +19,7 @@ Sets one capacity or efficiency property on exact, named hot-water boilers or el
 3. Run once for equipment sharing that value.
 
 The measure preserves autosizing only when a capacity property is not invoked.
+
+## Workflow order
+
+Targets are resolved when the measure runs, and missing names fail, so run it after the topology measures that create the boilers or chillers. Run it after `apply_standard_hvac_sizing_and_efficiency` (once, after all topology and ventilation measures), which sizes equipment and sets standard efficiencies and would overwrite earlier values.
