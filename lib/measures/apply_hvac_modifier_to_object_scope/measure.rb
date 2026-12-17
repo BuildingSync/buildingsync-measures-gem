@@ -18,6 +18,11 @@ class ApplyHvacModifierToObjectScope < OpenStudio::Measure::ModelMeasure
   OBJECT_SCOPES = %w[all_matching_objects explicit_object_names].freeze
   PLANT_LOOP_TYPES = %w[any Heating Cooling Condenser].freeze
 
+  # The nested measure's `super` would restart this already-started step ("Step already started" log).
+  module SkipStepStart
+    def run(*args) = @dispatched || super
+  end
+
   # Model getters holding the objects each efficiency metric can change.
   EFFICIENCY_GETTERS = {
     'dx_cooling_cop' => %i[getCoilCoolingDXSingleSpeeds getCoilCoolingDXTwoSpeeds],
@@ -100,6 +105,8 @@ class ApplyHvacModifierToObjectScope < OpenStudio::Measure::ModelMeasure
       runner.registerError("Could not prepare modifier measure '#{modifier}': #{e.message}")
       return false
     end
+    measure.class.include(SkipStepStart)
+    measure.instance_variable_set(:@dispatched, true)
     measure.run(model, runner, arguments)
   end
 
