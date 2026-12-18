@@ -9,14 +9,29 @@ Gem::Specification.new do |spec|
   spec.authors       = ['Jie Xiong', 'Katherine Fleming']
   spec.email         = ['jie.xiong@nlr.gov', 'katherine.fleming@nlr.gov']
 
-  spec.summary       = 'Library and measures for BuildingSync to OpenStudio Workflow'
-  spec.description   = 'Library and measures for BuildingSync to OpenStudio Workflow'
-  spec.homepage      = 'https://openstudio.net'
+  spec.summary       = 'OpenStudio measures for BuildingSync-driven energy model baselines'
+  spec.description   = 'OpenStudio measures used by the BuildingSync-to-OpenStudio workflow (including BOSS ' \
+                       'ASHRAE Standard 211 Level 2 baselines): neutral HVAC topology and modifier measures, ' \
+                       'zone/object scope dispatchers, standards-based HVAC sizing and efficiency, and envelope, ' \
+                       'infiltration, schedule, and sizing-run measures.'
+  spec.homepage      = 'https://github.com/BuildingSync/buildingsync-measures-gem'
+  spec.license       = 'Nonstandard'
 
-  # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
-  spec.files         = Dir.chdir(File.expand_path(__dir__)) do
-    `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test|spec|features)/}) }
+  spec.metadata = {
+    'homepage_uri' => spec.homepage,
+    'source_code_uri' => "#{spec.homepage}/tree/v#{spec.version}",
+    'documentation_uri' => "#{spec.homepage}/blob/v#{spec.version}/README.md",
+    'changelog_uri' => "#{spec.homepage}/blob/v#{spec.version}/CHANGELOG.md",
+    'bug_tracker_uri' => "#{spec.homepage}/issues"
+  }
+
+  # Package the library, the measure payloads, and the top-level documentation.
+  # Local test outputs, test results, and developer-only files are excluded.
+  spec.files = Dir.chdir(File.expand_path(__dir__)) do
+    excluded = %r{(^lib/measures/(test_results|test|staged)/|^lib/measures/\.rubocop|/tests/output/|\.DS_Store$)}
+    top_level = ['README.md', 'CHANGELOG.md', 'LICENSE.md'].select { |f| File.file?(f) }
+    payload = Dir.glob(['docs/**/*', 'lib/**/*'], File::FNM_DOTMATCH).select { |f| File.file?(f) }
+    (top_level + payload.reject { |f| f.match?(excluded) }).sort
   end
   spec.bindir        = 'exe'
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
@@ -34,5 +49,6 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency 'simplecov', '0.22.0'
   spec.add_development_dependency 'rake', '~> 13.0'
   spec.add_development_dependency 'rspec', '~> 3.9'
+  spec.add_development_dependency 'minitest', '~> 5.14'
 
 end

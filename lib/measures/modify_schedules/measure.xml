@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<measure>
+  <schema_version>3.1</schema_version>
+  <name>modify_schedules</name>
+  <uid>07afe5e0-73f2-4161-bb9e-05e5744d7f83</uid>
+  <version_id>9c80aed0-c597-48e3-adb8-d047267489eb</version_id>
+  <version_modified>2026-12-18T00:52:50Z</version_modified>
+  <xml_checksum>F732B557</xml_checksum>
+  <class_name>ModifySchedules</class_name>
+  <display_name>Modify Schedules</display_name>
+  <description>Create new modified OpenStudio schedules from BuildingSync-aligned schedule detail payloads and assign them directly to occupancy, lighting, plug loads, gas equipment, HVAC availability, and optional additional end uses.</description>
+  <modeler_description>Accepts BuildingSync-style schedule payloads with day types, start/end times, and partial operation percentages. Builds new ScheduleRulesets named from the source schedule plus '_modified' and assigns them directly to matching internal loads, air loops, or water-use equipment.</modeler_description>
+  <arguments>
+    <argument>
+      <name>occupancy_schedule_json</name>
+      <display_name>Occupancy Schedule Payload</display_name>
+      <description>Optional BuildingSync schedule payload. Leave blank to keep occupancy schedules unchanged. Supports JSON or compact semicolon-separated text.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
+    <argument>
+      <name>lighting_schedule_json</name>
+      <display_name>Lighting Schedule Payload</display_name>
+      <description>Optional BuildingSync schedule payload for lighting. Leave blank to keep lighting schedules unchanged. Supports JSON or compact semicolon-separated text.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
+    <argument>
+      <name>electric_equipment_schedule_json</name>
+      <display_name>Plug Load Schedule Payload</display_name>
+      <description>Optional BuildingSync schedule payload for plug or electric equipment. Leave blank to keep these schedules unchanged. Supports JSON or compact semicolon-separated text.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
+    <argument>
+      <name>gas_equipment_schedule_json</name>
+      <display_name>Gas Equipment Schedule Payload</display_name>
+      <description>Optional BuildingSync gas-equipment payload. Leave blank to keep gas-equipment schedules unchanged. Supports JSON or compact semicolon-separated text.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
+    <argument>
+      <name>hvac_availability_schedule_json</name>
+      <display_name>HVAC Availability Schedule Payload</display_name>
+      <description>Optional BuildingSync HVAC availability payload. Leave blank to keep air-loop availability schedules unchanged. Supports JSON or compact semicolon-separated text.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value></default_value>
+    </argument>
+    <argument>
+      <name>additional_schedules_json</name>
+      <display_name>Additional Schedule Payloads</display_name>
+      <description>JSON array or compact semicolon-separated payloads for extensible categories such as gas equipment or service water.</description>
+      <type>String</type>
+      <required>false</required>
+      <model_dependent>false</model_dependent>
+      <default_value>[]</default_value>
+    </argument>
+  </arguments>
+  <outputs />
+  <provenances />
+  <tags>
+    <tag>Whole Building.Space Types</tag>
+  </tags>
+  <attributes>
+    <attribute>
+      <name>Measure Type</name>
+      <value>ModelMeasure</value>
+      <datatype>string</datatype>
+    </attribute>
+    <attribute>
+      <name>Measure Language</name>
+      <value>Ruby</value>
+      <datatype>string</datatype>
+    </attribute>
+    <attribute>
+      <name>Intended Software Tool</name>
+      <value>Apply Measure Now</value>
+      <datatype>string</datatype>
+    </attribute>
+    <attribute>
+      <name>Intended Software Tool</name>
+      <value>OpenStudio Application</value>
+      <datatype>string</datatype>
+    </attribute>
+    <attribute>
+      <name>Intended Software Tool</name>
+      <value>Parametric Analysis Tool</value>
+      <datatype>string</datatype>
+    </attribute>
+  </attributes>
+  <files>
+    <file>
+      <filename>LICENSE.md</filename>
+      <filetype>md</filetype>
+      <usage_type>license</usage_type>
+      <checksum>5B3F6693</checksum>
+    </file>
+    <file>
+      <filename>README.md</filename>
+      <filetype>md</filetype>
+      <usage_type>readme</usage_type>
+      <checksum>CBBC59B0</checksum>
+    </file>
+    <file>
+      <filename>.gitkeep</filename>
+      <filetype>gitkeep</filetype>
+      <usage_type>doc</usage_type>
+      <checksum>00000000</checksum>
+    </file>
+    <file>
+      <filename>USAGE.md</filename>
+      <filetype>md</filetype>
+      <usage_type>doc</usage_type>
+      <checksum>BCAE65F5</checksum>
+    </file>
+    <file>
+      <filename>ashrae-211-l2-semantic-mapping.md</filename>
+      <filetype>md</filetype>
+      <usage_type>doc</usage_type>
+      <checksum>4E10D44D</checksum>
+    </file>
+    <file>
+      <version>
+        <software_program>OpenStudio</software_program>
+        <identifier>3.10.0</identifier>
+        <min_compatible>3.10.0</min_compatible>
+      </version>
+      <filename>measure.rb</filename>
+      <filetype>rb</filetype>
+      <usage_type>script</usage_type>
+      <checksum>A2532270</checksum>
+    </file>
+    <file>
+      <filename>example_model.osm</filename>
+      <filetype>osm</filetype>
+      <usage_type>test</usage_type>
+      <checksum>D6BD40D0</checksum>
+    </file>
+    <file>
+      <filename>modify_schedules_test.rb</filename>
+      <filetype>rb</filetype>
+      <usage_type>test</usage_type>
+      <checksum>5F8D0E54</checksum>
+    </file>
+    <file>
+      <filename>test_model.osm</filename>
+      <filetype>osm</filetype>
+      <usage_type>test</usage_type>
+      <checksum>67DE0AEA</checksum>
+    </file>
+  </files>
+</measure>

@@ -13,6 +13,7 @@
 /spec/openstudio/core/output/*
 /tmp/
 /test/
+/lib/measures/test/
 /lib/measures/test_results
 /lib/measures/.rubocop*
 /lib/measures/staged
@@ -29,6 +30,7 @@
 # measures tests
 lib/measures/.rubocop.yml
 lib/measures/test_results/*
+lib/measures/*/tests/output/
 
 # runner conf
 runner.conf
