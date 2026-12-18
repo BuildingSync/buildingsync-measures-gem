@@ -15,7 +15,10 @@ RSpec.describe OpenStudio::BuildingsyncMeasures do
 
   it 'documents the current version in the changelog' do
     changelog = File.read(File.expand_path('../../CHANGELOG.md', __dir__))
-    expect(changelog).to match(/^## #{Regexp.escape(OpenStudio::BuildingsyncMeasures::VERSION)}$/)
+    version = Regexp.escape(OpenStudio::BuildingsyncMeasures::VERSION)
+    expect(changelog).to match(/^## \[Unreleased\]$/)
+    expect(changelog).to match(/^## \[#{version}\] - \d{4}-\d{2}-\d{2}$/)
+    expect(changelog).to match(%r{^\[#{version}\]: https://github\.com/BuildingSync/buildingsync-measures-gem/})
   end
 
   it 'has a measures directory' do

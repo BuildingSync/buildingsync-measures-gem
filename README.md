@@ -181,9 +181,11 @@ The remaining migration step is to remove deprecated `modify_hvac` after consume
 
 ## Releasing
 
-1. On a `release/vX.Y.Z` branch from `develop`, update [CHANGELOG.md](CHANGELOG.md) and `VERSION` in [lib/openstudio/buildingsync_measures/version.rb](lib/openstudio/buildingsync_measures/version.rb).
+1. On a `release/vX.Y.Z` branch from `develop`, set `VERSION` in [lib/openstudio/buildingsync_measures/version.rb](lib/openstudio/buildingsync_measures/version.rb). In [CHANGELOG.md](CHANGELOG.md), move the `[Unreleased]` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading, leave an empty `## [Unreleased]` above it, and update the comparison links at the bottom.
 2. Run `bundle exec rake spec`, `bundle exec rake test_hvac` and `gem build buildingsync-measures.gemspec`, then inspect the built gem's file list.
 3. Open a pull request into `main` and merge it with a merge commit after CI passes.
 4. Tag the merge commit on `main` as `vX.Y.Z` and publish a GitHub Release with the changelog section.
 5. Merge `main` back into `develop`.
 6. Optionally, from a clean checkout of the tag, rebuild the gem and have an authorized maintainer run `gem push buildingsync-measures-X.Y.Z.gem`.
+
+Changelog conventions and the release-section template are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md#changelog-entries).
