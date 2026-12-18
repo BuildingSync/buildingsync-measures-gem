@@ -17,9 +17,9 @@ Create OpenStudio schedules from BuildingSync schedule records and assign them t
 
 ## Reference
 
-- ASHRAE 211 L2 context: [ashrae-211-l2-semantic-mapping.md](ashrae-211-l2-semantic-mapping.md)
-- Payload formats, assignments, and validation: [USAGE.md](USAGE.md)
-- Implementation: [../measure.rb](../measure.rb)
+- ASHRAE 211 L2 context: [docs/ashrae-211-l2-semantic-mapping.md](docs/ashrae-211-l2-semantic-mapping.md)
+- Payload formats, assignments, and validation: [docs/USAGE.md](docs/USAGE.md)
+- Implementation: [measure.rb](measure.rb)
 
 ## Quick Use
 

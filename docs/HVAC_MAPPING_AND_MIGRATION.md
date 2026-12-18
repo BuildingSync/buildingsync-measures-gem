@@ -2,8 +2,9 @@
 
 The monolithic `modify_hvac` measure has been split into independent measures with narrow responsibilities:
 
-- 17 topology measures each support `operation = create` or `operation = replace` for one exact HVAC topology.
+- 17 topology measures each support `operation = create` or `operation = replace` for one exact HVAC topology. An 18th topology measure, `hvac_heating_with_terminal_cooling`, is create-only and has no legacy `modify_hvac` equivalent.
 - 5 `modify_existing_*` measures change named controls, efficiencies, heat recovery, or plant properties without classifying or rebuilding HVAC.
+- 2 scope dispatchers (`apply_hvac_topology_to_zone_scope`, `apply_hvac_modifier_to_object_scope`) and `apply_standard_hvac_sizing_and_efficiency` support workflow assembly.
 
 New workflows should use these independent measures. `modify_hvac` remains in the gem temporarily for backward compatibility and is deprecated.
 
@@ -11,7 +12,7 @@ Start with the [BuildingSync mapping](#buildingsync-hvac-mapping) for schema-dri
 
 ## BuildingSync HVAC mapping
 
-Scope: BuildingSync **2.7.0**, the **17 split HVAC topology measures**, and their fixed outputs with **openstudio-standards 0.8.2**. The table uses all `PrincipalHVACSystemType` names plus common configurations described by the detailed schema elements. This is a documented mapping contract, not an implemented BuildingSync dispatcher.
+Scope: BuildingSync **2.7.0**, the **18 split HVAC topology measures**, and their fixed outputs with **openstudio-standards 0.8.2**. The table uses all `PrincipalHVACSystemType` names plus common configurations described by the detailed schema elements. This is a documented mapping contract, not an implemented BuildingSync dispatcher.
 
 ### Reading the mapping
 
@@ -246,7 +247,7 @@ Zone air    -> PTAC / PTHP / fan coil / WAHP / VRF terminal (OA = 0) -> Zone
 
 ## Per-measure unit tests
 
-All 17 independent HVAC topology measures and five `modify_existing_*` HVAC modifiers contain a local Minitest entry point and a checked-in OSM fixture. The deprecated `modify_hvac` suite is not part of this test group.
+All 18 independent HVAC topology measures and five `modify_existing_*` HVAC modifiers contain a local Minitest entry point and a checked-in OSM fixture. The two scope dispatchers and the sizing measure also have local Minitest suites. The deprecated `modify_hvac` suite is not part of this test group.
 
 Examples:
 
@@ -262,7 +263,7 @@ Use the repository's bundled Ruby dependencies with OpenStudio's Ruby bindings a
 From the repository root:
 
 ```bash
-# All 22 independent measures
+# All 26 independent HVAC measure suites
 bundle exec rake test_hvac
 
 # One local suite
@@ -289,11 +290,11 @@ Adjust the interpreter location for the local installation. The direct suites re
 
 ### What is checked
 
-Each topology suite includes these common scenarios:
+Each create/replace topology suite includes these common scenarios (`hvac_heating_with_terminal_cooling` has its own create-only scenarios):
 
 | Scenario | Checks |
 | --- | --- |
-| Argument contract | Names, operation choices/default, and all three supported standards templates |
+| Argument contract | Names, operation choices/default, and all eight supported standards templates |
 | Default creation | All fixture zones served by the correct equipment; EnergyPlus forward translation has no errors and retains zone equipment connections |
 | Explicit multi-zone scope, 2013 template | Whitespace and duplicate names handled; unselected zone equipment preserved |
 | Single-zone scope, 2016 template | Correct system created only in the selected zone |
@@ -344,7 +345,7 @@ Modifier inputs include two separately named air systems with heat recovery and 
 
 Tests fail immediately if their fixture is missing or unreadable; there is no fallback to an empty model. Normal test runs **do not** regenerate fixtures.
 
-To deliberately regenerate all 22 fixtures after changing their design:
+To deliberately regenerate all 23 `hvac_*` and `modify_existing_*` fixtures after changing their design:
 
 ```bash
 bundle exec rake hvac_test_fixtures

@@ -10,7 +10,7 @@ This measure has no arguments. It disables sizing-period, zone, system, and plan
 
 ## Reference
 
-- Implementation: [../measure.rb](../measure.rb)
+- Implementation: [measure.rb](measure.rb)
 
 ## BuildingSync Reader Mapping
 

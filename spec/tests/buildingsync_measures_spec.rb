@@ -13,6 +13,11 @@ RSpec.describe OpenStudio::BuildingsyncMeasures do
     expect(OpenStudio::BuildingsyncMeasures::VERSION).not_to be nil
   end
 
+  it 'documents the current version in the changelog' do
+    changelog = File.read(File.expand_path('../../CHANGELOG.md', __dir__))
+    expect(changelog).to match(/^## #{Regexp.escape(OpenStudio::BuildingsyncMeasures::VERSION)}$/)
+  end
+
   it 'has a measures directory' do
     instance = OpenStudio::BuildingsyncMeasures::BuildingsyncMeasures.new
     expect(File.exist?(instance.measures_dir)).to be true
@@ -21,6 +26,9 @@ RSpec.describe OpenStudio::BuildingsyncMeasures do
   it 'includes migrated measures' do
     instance = OpenStudio::BuildingsyncMeasures::BuildingsyncMeasures.new
     expected_measures = %w[
+      apply_hvac_modifier_to_object_scope
+      apply_hvac_topology_to_zone_scope
+      apply_standard_hvac_sizing_and_efficiency
       disable_sizing_runs
       hvac_chilled_beam
       hvac_doas
@@ -57,6 +65,58 @@ RSpec.describe OpenStudio::BuildingsyncMeasures do
       expect(File.directory?(measure_dir)).to be true
       expect(File.file?(File.join(measure_dir, 'measure.rb'))).to be true
       expect(File.file?(File.join(measure_dir, 'measure.xml'))).to be true
+    end
+
+    actual_measures = Dir.glob(File.join(instance.measures_dir, '*', 'measure.xml')).map { |path| File.basename(File.dirname(path)) }
+    expect(actual_measures.sort).to eq(expected_measures.sort)
+  end
+
+  it 'packages every measure file in the gem without local test outputs' do
+    root = File.expand_path('../..', __dir__)
+    spec = Gem::Specification.load(File.join(root, 'buildingsync-measures.gemspec'))
+    files = spec.files
+
+    expect(spec.version.to_s).to eq(OpenStudio::BuildingsyncMeasures::VERSION)
+    expect(files).to include('README.md', 'CHANGELOG.md', 'LICENSE.md', 'docs/HVAC_MAPPING_AND_MIGRATION.md',
+                             'lib/openstudio/buildingsync_measures.rb', 'lib/openstudio/buildingsync_measures/version.rb')
+    expect(files.grep(%r{/tests/output/|test_results|^spec/|^\.github/|^tmp/|^pkg/|Gemfile\.lock})).to be_empty
+
+    Dir.glob(File.join(root, 'lib', 'measures', '*', 'measure.xml')).each do |xml_path|
+      measure_dir = File.dirname(xml_path)
+      relative_dir = "lib/measures/#{File.basename(measure_dir)}"
+      manifest = REXML::Document.new(File.read(xml_path)).get_elements('measure/files/file').map do |file|
+        usage = file.elements['usage_type'].text
+        name = file.elements['filename'].text
+        subdir = { 'readme' => '', 'license' => '', 'script' => '', 'doc' => 'docs/', 'test' => 'tests/', 'resource' => 'resources/' }
+        "#{relative_dir}/#{subdir.fetch(usage, '')}#{name}"
+      end
+      required = %W[#{relative_dir}/measure.rb #{relative_dir}/measure.xml #{relative_dir}/README.md #{relative_dir}/LICENSE.md]
+
+      expect(required - files).to be_empty, "#{relative_dir} is missing required files from the gem"
+      expect(manifest - files).to be_empty, "#{relative_dir} manifest files are missing from the gem"
+    end
+  end
+
+  it 'keeps local links in every measure README resolvable when only lib/measures is copied' do
+    instance = OpenStudio::BuildingsyncMeasures::BuildingsyncMeasures.new
+
+    Dir.mktmpdir do |tmp|
+      copied_root = File.join(tmp, 'measures')
+      FileUtils.cp_r(instance.measures_dir, copied_root)
+      copied_root = File.realpath(copied_root)
+      readmes = Dir.glob(File.join(copied_root, '*', 'README.md'))
+      expect(readmes.size).to eq(Dir.glob(File.join(copied_root, '*', 'measure.xml')).size)
+
+      readmes.each do |readme_path|
+        name = File.basename(File.dirname(readme_path))
+        File.read(readme_path).scan(/\]\(([^)\s]+)\)/).flatten.each do |link|
+          next if link.start_with?('#', 'http://', 'https://', 'mailto:')
+
+          target = File.expand_path(link.split('#').first, File.dirname(readme_path))
+          expect(File.exist?(target)).to be(true), "#{name} README link #{link} does not resolve"
+          expect(target).to start_with(copied_root), "#{name} README link #{link} leaves lib/measures"
+        end
+      end
     end
   end
 
