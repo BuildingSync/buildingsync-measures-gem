@@ -3,8 +3,8 @@
   <schema_version>3.1</schema_version>
   <name>modify_envelope_insulation</name>
   <uid>db94103e-ac4a-4135-8745-c866fc7c64df</uid>
-  <version_id>0aafe7c5-5962-467d-af47-07228657effe</version_id>
-  <version_modified>2026-11-13T07:38:53Z</version_modified>
+  <version_id>93d5e38a-4828-4685-8f2e-9867c210d8ab</version_id>
+  <version_modified>2026-12-18T00:52:45Z</version_modified>
   <xml_checksum>F732B557</xml_checksum>
   <class_name>ModifyEnvelopeInsulation</class_name>
   <display_name>Set Envelope Construction R-Values and U-Values</display_name>
@@ -109,7 +109,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>AF2E84A8</checksum>
+      <checksum>C490F406</checksum>
     </file>
     <file>
       <filename>.gitkeep</filename>

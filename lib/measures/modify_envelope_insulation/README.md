@@ -14,8 +14,8 @@ Set target thermal performance for exterior walls, roofs, and exterior floors by
 
 ## Reference
 
-- ASHRAE 211 L2 context: [ASHRAE_211_L2_SEMANTIC_MAPPING.md](ASHRAE_211_L2_SEMANTIC_MAPPING.md)
-- Implementation: [../measure.rb](../measure.rb)
+- ASHRAE 211 L2 context: [docs/ASHRAE_211_L2_SEMANTIC_MAPPING.md](docs/ASHRAE_211_L2_SEMANTIC_MAPPING.md)
+- Implementation: [measure.rb](measure.rb)
 
 ## Quick Use
 
