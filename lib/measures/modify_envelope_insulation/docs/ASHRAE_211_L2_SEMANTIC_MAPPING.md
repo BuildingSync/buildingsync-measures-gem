@@ -12,7 +12,7 @@ The intent is semantic alignment, not a claim of full ASHRAE 211 compliance. Thi
 
 ## Measure Summary
 
-The measure modifies exterior opaque envelope constructions by increasing insulation performance to user-specified overall assembly targets. It supports:
+The measure modifies exterior opaque envelope constructions by raising or lowering insulation performance to user-specified overall assembly targets. It supports:
 
 - Exterior walls
 - Roofs and ceilings
@@ -29,6 +29,8 @@ Instead, it updates the most likely insulation layer in each applicable construc
 
 - `StandardOpaqueMaterial` thickness, or
 - `MasslessOpaqueMaterial` thermal resistance
+
+If a construction has no insulation layer, it adds a `MasslessOpaqueMaterial`. If the other layers already reach the target, it removes the insulation layer.
 
 In other words, the user-facing capability is limited to overall opaque assembly R-value or U-value targets for walls, roofs, and floors. Construction-level handling and reporting in this document refer only to how the measure infers existing assembly thermal resistance from the OpenStudio model and logs what it changed during execution.
 

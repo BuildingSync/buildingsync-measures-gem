@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `modify_envelope_insulation`: lowers the insulation when the target R-value is below the construction's current R-value. It used to leave the construction unchanged.
+
+### Fixed
+
+- `modify_envelope_insulation`: changes the insulation layer, including the massless insulation in openstudio-standards constructions, instead of thickening layers such as gypsum or roof membrane, which added thermal mass. Adds a massless insulation layer when a construction has none, and no longer changes other constructions that share the material.
+
 ## [0.1.0] - 2026-12-17
 
 Compatibility: BuildingSync 2.7.0, OpenStudio 3.10.0, Ruby 3.2.2, openstudio-standards 0.8.2.

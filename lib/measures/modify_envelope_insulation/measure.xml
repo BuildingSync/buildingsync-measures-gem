@@ -3,13 +3,13 @@
   <schema_version>3.1</schema_version>
   <name>modify_envelope_insulation</name>
   <uid>db94103e-ac4a-4135-8745-c866fc7c64df</uid>
-  <version_id>93d5e38a-4828-4685-8f2e-9867c210d8ab</version_id>
-  <version_modified>2026-12-18T00:52:45Z</version_modified>
+  <version_id>47a35d60-3293-4fd5-ac2b-e11dbb0b2e02</version_id>
+  <version_modified>2026-12-22T22:11:12Z</version_modified>
   <xml_checksum>F732B557</xml_checksum>
   <class_name>ModifyEnvelopeInsulation</class_name>
   <display_name>Set Envelope Construction R-Values and U-Values</display_name>
-  <description>Sets target R-values (or U-values) for exterior walls, roofs, and floors by modifying insulation material thickness in construction assemblies. Accepts either R-value targets or U-value targets, which are automatically converted (R = 1/U).</description>
-  <modeler_description>Modifies construction layer insulation thickness to achieve target overall R-values for exterior opaque surfaces. Supports both R-value and U-value inputs. When U-values are provided, they are converted to R-values. Operates on StandardOpaqueMaterial layers within exterior wall, roof, and floor constructions.</modeler_description>
+  <description>Sets target R-values (or U-values) for exterior walls, roofs, and floors by changing the insulation layer in construction assemblies. Accepts either R-value targets or U-value targets, which are automatically converted (R = 1/U).</description>
+  <modeler_description>Raises or lowers the R-value of the insulation layer to achieve target overall R-values for exterior opaque surfaces. Supports both R-value and U-value inputs. When U-values are provided, they are converted to R-values. The insulation layer is the massless or low-conductivity layer with the highest R-value. If a construction has none, a massless insulation layer is added. If the other layers already reach the target, the insulation is removed.</modeler_description>
   <arguments>
     <argument>
       <name>wall_target_rvalue</name>
@@ -109,7 +109,7 @@
       <filename>README.md</filename>
       <filetype>md</filetype>
       <usage_type>readme</usage_type>
-      <checksum>C490F406</checksum>
+      <checksum>28EDD7B8</checksum>
     </file>
     <file>
       <filename>.gitkeep</filename>
@@ -121,7 +121,7 @@
       <filename>ASHRAE_211_L2_SEMANTIC_MAPPING.md</filename>
       <filetype>md</filetype>
       <usage_type>doc</usage_type>
-      <checksum>CA61A081</checksum>
+      <checksum>86D3F560</checksum>
     </file>
     <file>
       <version>
@@ -132,7 +132,7 @@
       <filename>measure.rb</filename>
       <filetype>rb</filetype>
       <usage_type>script</usage_type>
-      <checksum>CC372B62</checksum>
+      <checksum>1DF663E7</checksum>
     </file>
     <file>
       <filename>example_model.osm</filename>
@@ -144,7 +144,7 @@
       <filename>modify_envelope_insulation_test.rb</filename>
       <filetype>rb</filetype>
       <usage_type>test</usage_type>
-      <checksum>3F9D4280</checksum>
+      <checksum>30F1D418</checksum>
     </file>
     <file>
       <filename>test_model.osm</filename>
