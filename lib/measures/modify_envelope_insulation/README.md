@@ -2,14 +2,17 @@
 
 ## Purpose
 
-Set target thermal performance for exterior walls, roofs, and exterior floors by increasing the insulation layer in each applicable OpenStudio construction.
+Set target thermal performance for exterior walls, roofs, and exterior floors by raising or lowering the insulation layer in each applicable OpenStudio construction.
 
 ## Summary
 
 - Supply an R-value or U-factor for each surface category; use `0` to skip it.
 - If both values are positive for one category, the R-value wins and the U-factor is ignored.
 - The measure expects SI units: R in m²·K/W and U in W/m²·K.
-- It changes only surfaces with `OutsideBoundaryCondition == 'Outdoors'` and only increases modeled resistance; it does not reduce insulation.
+- It changes only surfaces with `OutsideBoundaryCondition == 'Outdoors'`.
+- The insulation layer is the massless or low-conductivity (0.06 W/m·K or less) layer with the highest R-value. Finishes are not counted: layers with carpet, acoustic, tile, or shingle in their name. If a construction has no insulation layer, the measure adds a massless one, just outside the interior finish in walls and roofs and on the outside in floors. Other layers are not changed.
+- If the target is lower than the current R-value, the measure reduces the insulation. If the other layers already reach the target, it removes the insulation and logs a warning, because the R-value may still be above the target.
+- The insulation is copied before it is changed, so other constructions that use the same material keep their R-value.
 - One argument value is applied to every construction in that category. If XML links multiple systems, the reader must select or aggregate them before calling the measure.
 
 ## Reference
