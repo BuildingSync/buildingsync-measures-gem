@@ -15,12 +15,12 @@ Release notes are in the [changelog](CHANGELOG.md). The tested baseline is Build
 
 ## Installation
 
-The gem is not yet published to RubyGems. Use a Git tag of this repository.
+The gem is published on [RubyGems](https://rubygems.org/gems/buildingsync-measures).
 
 With Bundler:
 
 ```ruby
-gem 'buildingsync-measures', github: 'BuildingSync/buildingsync-measures-gem', tag: 'v0.1.0'
+gem 'buildingsync-measures', '~> 0.1.1'
 ```
 
 Then run `bundle install`.
@@ -28,7 +28,7 @@ Then run `bundle install`.
 Without Bundler, clone or download the tagged source:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/BuildingSync/buildingsync-measures-gem.git
+git clone --branch v0.1.1 https://github.com/BuildingSync/buildingsync-measures-gem.git
 ```
 
 BOSS installs this repository as an external measure repository and reads `lib/measures`; see the [BOSS installation instructions](https://github.com/BuildingSync/BOSS#installation).
@@ -68,7 +68,7 @@ General model measures:
 - `disable_sizing_runs` - disables sizing-period simulation and keeps weather-file run periods enabled.
 - `modify_envelope_insulation` - adjusts exterior wall, roof, and floor construction insulation to target R-values or U-values.
 - `modify_schedules` - creates or replaces OpenStudio schedules from BuildingSync-aligned schedule payloads.
-- `set_infiltration_by_ach` - updates existing infiltration objects to a natural ACH value, with optional ACH50 conversion.
+- `set_infiltration_by_ach` - updates existing infiltration objects to match a whole-building natural ACH value, with optional ACH50 conversion.
 
 HVAC configuration uses 26 independent measures:
 
