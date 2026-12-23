@@ -8,7 +8,7 @@ class ModifyEnvelopeInsulation < OpenStudio::Measure::ModelMeasure
   end
 
   def modeler_description
-    return "Raises or lowers the R-value of the insulation layer to achieve target overall R-values for exterior opaque surfaces. Supports both R-value and U-value inputs. When U-values are provided, they are converted to R-values. The insulation layer is the massless or low-conductivity layer with the highest R-value. If a construction has none, a massless insulation layer is added. If the other layers already reach the target, the insulation is removed."
+    return "Raises or lowers the R-value of the insulation layer to achieve target overall R-values for exterior opaque surfaces. Supports both R-value and U-value inputs. When U-values are provided, they are converted to R-values. The insulation layer is the massless or low-conductivity layer with the highest R-value, not counting finishes such as carpet, tile, and shingles. If a construction has none, a massless insulation layer is added. If the other layers already reach the target, the insulation is removed."
   end
 
   def arguments(model)
@@ -47,14 +47,18 @@ class ModifyEnvelopeInsulation < OpenStudio::Measure::ModelMeasure
   end
 
   # Returns the position of the insulation layer, or nil if there is none.
-  # Massless layers and low-conductivity standard materials count as insulation.
-  # If there are several, the one with the highest R-value wins (e.g. insulation over a carpet pad).
+  # Massless layers and low-conductivity standard materials count as insulation,
+  # except finishes such as carpet pads and acoustic tile, which are matched by name.
+  # If there are several, the one with the highest R-value wins.
   def find_insulation_index(layers)
     max_conductivity = 0.06 # W/m-K; insulation is about 0.02-0.05, wood and gypsum are 0.09 or more
+    finish_names = /carpet|acoustic|\btiles?\b|shingle/i
     insulation_index = nil
     highest_r = 0.0
 
     layers.each_with_index do |layer, index|
+      next if layer.name.to_s.match?(finish_names)
+
       standard = layer.to_StandardOpaqueMaterial
       is_insulation = layer.to_MasslessOpaqueMaterial.is_initialized ||
                       (standard.is_initialized && standard.get.thermalConductivity <= max_conductivity)
@@ -136,10 +140,11 @@ class ModifyEnvelopeInsulation < OpenStudio::Measure::ModelMeasure
       end
 
       if insulation_index.nil?
-        # No insulation to change, so add a massless layer just outside the interior finish
+        # No insulation to change, so add a massless layer. In walls and roofs it goes just outside
+        # the interior finish. In floors it goes on the outside, so the slab stays exposed to the zone.
         new_insulation = OpenStudio::Model::MasslessOpaqueMaterial.new(model, 'MediumRough', r_change)
         new_insulation.setName("#{construction.name} Added Insulation")
-        new_index = [mat_layers.size - 1, 1].max
+        new_index = surface_type == 'Floor' ? 0 : [mat_layers.size - 1, 1].max
         construction_obj.insertLayer(new_index, new_insulation)
         runner.registerInfo("  -> No insulation layer found, added '#{new_insulation.name}': R #{r_change.round(3)} m²K/W")
         next true

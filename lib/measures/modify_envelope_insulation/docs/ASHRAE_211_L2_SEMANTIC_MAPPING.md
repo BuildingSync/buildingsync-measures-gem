@@ -30,7 +30,7 @@ Instead, it updates the most likely insulation layer in each applicable construc
 - `StandardOpaqueMaterial` thickness, or
 - `MasslessOpaqueMaterial` thermal resistance
 
-If a construction has no insulation layer, it adds a `MasslessOpaqueMaterial`. If the other layers already reach the target, it removes the insulation layer.
+Finishes such as carpet, tile, and shingles do not count as insulation. If a construction has no insulation layer, it adds a `MasslessOpaqueMaterial`. If the other layers already reach the target, it removes the insulation layer.
 
 In other words, the user-facing capability is limited to overall opaque assembly R-value or U-value targets for walls, roofs, and floors. Construction-level handling and reporting in this document refer only to how the measure infers existing assembly thermal resistance from the OpenStudio model and logs what it changed during execution.
 

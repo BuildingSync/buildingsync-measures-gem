@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- `modify_envelope_insulation`: changes the insulation layer, including the massless insulation in openstudio-standards constructions, instead of thickening layers such as gypsum or roof membrane, which added thermal mass. Adds a massless insulation layer when a construction has none, and no longer changes other constructions that share the material.
+- `modify_envelope_insulation`: changes the insulation layer, including the massless insulation in openstudio-standards constructions, instead of thickening layers such as gypsum or roof membrane, which added thermal mass. Finishes such as carpet, tile, and shingles are not treated as insulation. Adds a massless insulation layer when a construction has none, and no longer changes other constructions that share the material.
 
 ## [0.1.0] - 2026-12-17
 

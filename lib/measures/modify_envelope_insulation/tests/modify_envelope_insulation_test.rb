@@ -129,6 +129,53 @@ class ModifyEnvelopeInsulationTest < Minitest::Test
     assert_equal([0.2, 0.1, 2.7], layer_rvalues(floor))
   end
 
+  def test_weak_insulation_is_chosen_over_carpet_pad
+    model = OpenStudio::Model::Model.new
+    insulation = make_massless(model, 'Typical Insulation', 0.03)
+    concrete = make_material(model, 'Concrete', 0.1, 1.0)
+    carpet_pad = make_massless(model, 'Typical Carpet Pad', 0.2)
+    floor = make_construction(model, [insulation, concrete, carpet_pad], 'Floor')
+
+    run_measure(model, 'floor_target_rvalue' => 3.0)
+
+    assert_equal([2.7, 0.1, 0.2], layer_rvalues(floor))
+  end
+
+  def test_carpeted_slab_gets_new_insulation_outside_the_slab
+    model = OpenStudio::Model::Model.new
+    concrete = make_material(model, 'Concrete', 0.1, 1.0)
+    carpet_pad = make_massless(model, 'Typical Carpet Pad', 0.2)
+    floor = make_construction(model, [concrete, carpet_pad], 'Floor')
+
+    run_measure(model, 'floor_target_rvalue' => 3.0)
+
+    assert_equal([2.7, 0.1, 0.2], layer_rvalues(floor))
+    assert(floor.layers[0].to_MasslessOpaqueMaterial.is_initialized)
+  end
+
+  def test_lower_target_does_not_remove_carpet_pad
+    model = OpenStudio::Model::Model.new
+    concrete = make_material(model, 'Concrete', 0.1, 1.0)
+    carpet_pad = make_massless(model, 'Typical Carpet Pad', 0.2)
+    floor = make_construction(model, [concrete, carpet_pad], 'Floor')
+
+    run_measure(model, { 'floor_target_rvalue' => 0.15 }, 'NA')
+
+    assert_equal([0.1, 0.2], layer_rvalues(floor))
+  end
+
+  def test_acoustic_tile_is_not_thickened
+    model = OpenStudio::Model::Model.new
+    concrete = make_material(model, 'Concrete', 0.1, 1.0)
+    tile = make_material(model, 'F16 Acoustic tile', 0.018, 0.06)
+    roof = make_construction(model, [concrete, tile], 'RoofCeiling')
+
+    run_measure(model, 'roof_target_rvalue' => 3.0)
+
+    assert_equal([0.1, 2.6, 0.3], layer_rvalues(roof))
+    assert_equal(0.018, tile.thickness)
+  end
+
   def test_shared_insulation_changes_only_in_the_target_construction
     model = OpenStudio::Model::Model.new
     insulation = make_massless(model, 'Insulation', 1.0)
