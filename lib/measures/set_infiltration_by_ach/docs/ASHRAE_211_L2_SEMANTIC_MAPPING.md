@@ -22,6 +22,7 @@ Supported ACH input paths:
 Behavior summary:
 
 - Applies one derived natural ACH value to all existing `SpaceInfiltrationDesignFlowRate` objects
+- Raises that value when some spaces have no infiltration objects, so the whole-building ACH matches the input
 - Updates objects in place; does not create or delete infiltration objects
 - Returns not applicable when no infiltration objects exist
 
