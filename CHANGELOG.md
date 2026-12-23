@@ -6,14 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+Compatibility: BuildingSync 2.7.0, OpenStudio 3.10.0, Ruby 3.2.2, openstudio-standards 0.8.2.
+
 ### Changed
 
-- `modify_envelope_insulation`: lowers the insulation when the target R-value is below the construction's current R-value. It used to leave the construction unchanged.
+- `modify_envelope_insulation`: lowers the insulation when the target R-value is below the construction's current R-value. It used to leave the construction unchanged ([#28](https://github.com/BuildingSync/buildingsync-measures-gem/pull/28)).
 
 ### Fixed
 
-- `set_infiltration_by_ach`: applies the ACH to the whole building. Spaces without infiltration objects, such as core zones in multi-story buildings, used to be left out, so the building got too little infiltration.
-- `modify_envelope_insulation`: changes the insulation layer, including the massless insulation in openstudio-standards constructions, instead of thickening layers such as gypsum or roof membrane, which added thermal mass. Finishes such as carpet, tile, and shingles are not treated as insulation. Adds a massless insulation layer when a construction has none, and no longer changes other constructions that share the material.
+- `set_infiltration_by_ach`: applies the ACH to the whole building. Spaces without infiltration objects, such as core zones in multi-story buildings, used to be left out, so the building got too little infiltration ([#30](https://github.com/BuildingSync/buildingsync-measures-gem/pull/30)).
+- `modify_envelope_insulation`: changes the insulation layer, including the massless insulation in openstudio-standards constructions, instead of thickening layers such as gypsum or roof membrane, which added thermal mass. Finishes such as carpet, tile, and shingles are not treated as insulation. Adds a massless insulation layer when a construction has none, and no longer changes other constructions that share the material ([#28](https://github.com/BuildingSync/buildingsync-measures-gem/pull/28)).
 
 ## [0.1.0] - 2026-12-17
 
@@ -69,5 +73,6 @@ The measures edit OpenStudio models; they do not parse BuildingSync XML. Selecti
 - Zone-equipment helper code is intentionally duplicated across independently packaged measures; consolidation is tracked in [#18](https://github.com/BuildingSync/buildingsync-measures-gem/issues/18).
 - Configurations listed as mapping gaps or not mappeable in the [mapping guide](https://github.com/BuildingSync/buildingsync-measures-gem/blob/v0.1.0/docs/HVAC_MAPPING_AND_MIGRATION.md#buildingsync-hvac-mapping) are not resolved by this release.
 
-[Unreleased]: https://github.com/BuildingSync/buildingsync-measures-gem/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/BuildingSync/buildingsync-measures-gem/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/BuildingSync/buildingsync-measures-gem/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BuildingSync/buildingsync-measures-gem/releases/tag/v0.1.0
