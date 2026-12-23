@@ -68,7 +68,7 @@ General model measures:
 - `disable_sizing_runs` - disables sizing-period simulation and keeps weather-file run periods enabled.
 - `modify_envelope_insulation` - adjusts exterior wall, roof, and floor construction insulation to target R-values or U-values.
 - `modify_schedules` - creates or replaces OpenStudio schedules from BuildingSync-aligned schedule payloads.
-- `set_infiltration_by_ach` - updates existing infiltration objects to a natural ACH value, with optional ACH50 conversion.
+- `set_infiltration_by_ach` - updates existing infiltration objects to match a whole-building natural ACH value, with optional ACH50 conversion.
 
 HVAC configuration uses 26 independent measures:
 

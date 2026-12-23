@@ -2,13 +2,14 @@
 
 ## Purpose
 
-Apply one ACH-based infiltration rate to all existing `SpaceInfiltrationDesignFlowRate` objects in an OpenStudio model.
+Apply one whole-building ACH infiltration rate through all existing `SpaceInfiltrationDesignFlowRate` objects in an OpenStudio model.
 
 ## Summary
 
 - `ACH50` is converted to natural ACH with `natural_ach = ach_value / n_factor`.
 - `ACH_natural` is applied directly; `n_factor` is ignored.
 - Both numeric arguments must be greater than zero.
+- The value is for the whole building. If some spaces, such as core zones, have no infiltration objects, the ACH in the other spaces is raised so the building total matches. Attics and plenums (spaces not part of the total floor area) are not counted.
 - The measure updates existing infiltration objects only; it does not create them or preserve different rates by premise.
 
 ## Reference

@@ -4,11 +4,11 @@ class SetInfiltrationByAch < OpenStudio::Measure::ModelMeasure
   end
 
   def description
-    return "Bulk-sets all SpaceInfiltrationDesignFlowRate objects in the model to the AirChanges/Hour calculation method. Accepts either a blower-door ACH50 value (converted to natural ACH using a user-supplied n-factor, default 20) or a natural ACH value directly. All existing infiltration objects are updated in-place; no objects are created or deleted."
+    return "Bulk-sets all SpaceInfiltrationDesignFlowRate objects in the model to the AirChanges/Hour calculation method. Accepts either a blower-door ACH50 value (converted to natural ACH using a user-supplied n-factor, default 20) or a natural ACH value directly. The value is for the whole building, so it is raised when some spaces, such as core zones, have no infiltration objects. All existing infiltration objects are updated in-place; no objects are created or deleted."
   end
 
   def modeler_description
-    return "Iterates getSpaceInfiltrationDesignFlowRates, sets calculation method to AirChanges/Hour, and writes natural_ach. When input_type is ACH50, natural_ach = ach_value / n_factor before writing. Applies registerAsNotApplicable when no infiltration objects exist."
+    return "Iterates getSpaceInfiltrationDesignFlowRates, sets calculation method to AirChanges/Hour, and writes natural_ach * total space volume / volume of the spaces with infiltration objects. Attics and plenums (spaces not part of the total floor area) are not counted in either volume. When input_type is ACH50, natural_ach = ach_value / n_factor. Applies registerAsNotApplicable when no infiltration objects exist."
   end
 
   def arguments(model)
@@ -32,6 +32,30 @@ class SetInfiltrationByAch < OpenStudio::Measure::ModelMeasure
     n_factor.setDefaultValue(20.0)
     args << n_factor
     return args
+  end
+
+  # The ACH describes the whole building, but models often have no infiltration in core zones.
+  # Returns how much to raise the ACH in the spaces that have infiltration, so the building total is right.
+  def whole_building_factor(model)
+    total_volume = 0.0
+    infiltration_volume = 0.0
+
+    model.getSpaces.each do |space|
+      next unless space.partofTotalFloorArea # attics and plenums
+
+      volume = space.volume * space.multiplier
+      total_volume += volume
+
+      infiltration = space.spaceInfiltrationDesignFlowRates.to_a
+      if space.spaceType.is_initialized
+        infiltration += space.spaceType.get.spaceInfiltrationDesignFlowRates.to_a
+      end
+      infiltration_volume += volume unless infiltration.empty?
+    end
+
+    return 1.0 if infiltration_volume <= 0
+
+    total_volume / infiltration_volume
   end
 
   def run(model, runner, user_arguments)
@@ -71,13 +95,19 @@ class SetInfiltrationByAch < OpenStudio::Measure::ModelMeasure
 
     runner.registerInitialCondition("Model has #{infil_objects.size} infiltration object(s).")
 
+    factor = whole_building_factor(model)
+    object_ach = natural_ach * factor
+    if factor > 1.001
+      runner.registerInfo("Spaces with infiltration are #{(100 / factor).round}% of the building volume, so their ACH is raised to #{object_ach.round(4)} to give #{natural_ach.round(4)} for the whole building.")
+    end
+
     infil_objects.each do |infil|
       # In OpenStudio 3.x the specific value setter implicitly sets the
       # calculation method; there is no separate setDesignFlowRateCalculationMethod.
-      infil.setAirChangesperHour(natural_ach)
+      infil.setAirChangesperHour(object_ach)
     end
 
-    runner.registerFinalCondition("Set #{infil_objects.size} infiltration object(s) to #{natural_ach.round(4)} natural ACH (from #{input_type} = #{ach_value}).")
+    runner.registerFinalCondition("Set #{infil_objects.size} infiltration object(s) to #{object_ach.round(4)} natural ACH, which is #{natural_ach.round(4)} for the whole building (from #{input_type} = #{ach_value}).")
     # --- end user logic ---
     return true
   end
